@@ -24,6 +24,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import Qt.labs.folderlistmodel
 
 Scope {
@@ -58,11 +59,20 @@ Scope {
         var idx = root.thumbIndexOf(root.currentThumb)
         if (idx < 0) idx = Math.floor((wallModel.count - 1) / 2)
         var oldDuration = carousel.highlightMoveDuration
+        carousel.animateChanges = false
         carousel.highlightMoveDuration = 0
         carousel.currentIndex = idx
         carousel.positionViewAtIndex(idx, ListView.Center)
         carousel.highlightMoveDuration = oldDuration
         root.needCenter = false
+        animationUnlock.restart()
+    }
+
+    Timer {
+        id: animationUnlock
+        interval: 140
+        repeat: false
+        onTriggered: carousel.animateChanges = true
     }
 
     function requestCenter() {
@@ -220,8 +230,8 @@ Scope {
             MouseArea { anchors.fill: parent; z: -1; onClicked: root.open = false }
 
             // ----- Classic coverflow (parallelogram / skew cards) -----
-            // Compact hero with narrow, tall side cards tucked tightly against it,
-            // proportioned like Serpantinum's classic wallpaper picker.
+            // All cards keep the same proportions; the centred card is full
+            // size and each step away scales down gently and evenly.
             ListView {
                 id: carousel
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 6 }
@@ -233,15 +243,14 @@ Scope {
                 property real skew: -0.35
                 property real bw: 2
                 property real heroSlotW: iw + 6
-                property real sideWidthFactor: 0.34              // first neighbour width vs hero
-                property real sideWidthDecay: 0.88
-                property real sideHeightFactor: 0.93             // first neighbour height vs hero
-                property real sideHeightDecay: 0.90
+                property real neighborScale: 0.94                // edges just a touch smaller
+                property real scaleDecay: 0.90                   // each step further a bit smaller
+                property bool animateChanges: false
                 spacing: 0; clip: false; cacheBuffer: 4000
                 highlightRangeMode: ListView.StrictlyEnforceRange
                 preferredHighlightBegin: (width - heroSlotW) / 2
                 preferredHighlightEnd:   (width + heroSlotW) / 2
-                highlightMoveDuration: 380
+                highlightMoveDuration: 340
                 highlightMoveVelocity: 3200
                 snapMode: ListView.SnapToItem
                 boundsBehavior: Flickable.StopAtBounds
@@ -259,17 +268,17 @@ Scope {
                     id: slot
                     readonly property int dist: Math.abs(index - carousel.currentIndex)
                     readonly property bool isCurrent: index === carousel.currentIndex
-                    readonly property real cardW: isCurrent ? carousel.iw
-                        : carousel.iw * carousel.sideWidthFactor * Math.pow(carousel.sideWidthDecay, Math.max(0, dist - 1))
-                    readonly property real cardH: isCurrent ? carousel.ih
-                        : Math.max(carousel.ih * 0.32,
-                            carousel.ih * carousel.sideHeightFactor * Math.pow(carousel.sideHeightDecay, Math.max(0, dist - 1)))
-                    width: cardW + (isCurrent ? 6 : 2)
+                    readonly property real scaleFactor: isCurrent ? 1.0
+                        : carousel.neighborScale * Math.pow(carousel.scaleDecay, Math.max(0, dist - 1))
+                    readonly property real cardW: carousel.iw * scaleFactor
+                    readonly property real cardH: carousel.ih * scaleFactor
+                    width: cardW + (isCurrent ? 6 : 4)
                     height: carousel.height
                     z: Math.round(100 - dist * 2)
-                    opacity: dist <= 4 ? 1 : Math.max(0.12, 1 - (dist - 4) * 0.16)
+                    opacity: dist <= 5 ? 1 : Math.max(0.12, 1 - (dist - 5) * 0.18)
 
                     Behavior on width {
+                        enabled: carousel.animateChanges
                         NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
                     }
 
@@ -278,6 +287,17 @@ Scope {
                         anchors.centerIn: parent
                         width: slot.cardW
                         height: slot.cardH
+                        readonly property real cornerRadius: height * 0.058
+
+                        Behavior on width {
+                            enabled: carousel.animateChanges
+                            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                        }
+                        Behavior on height {
+                            enabled: carousel.animateChanges
+                            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                        }
+
                         // Shear relative to the vertical CENTRE -> it centres itself.
                         transform: Matrix4x4 {
                             matrix: Qt.matrix4x4(1, carousel.skew, 0, -carousel.skew * card.height / 2,
@@ -286,18 +306,28 @@ Scope {
                                                  0, 0, 0, 1)
                         }
 
-                        // Frame: dark base + subtle edge.
+                        // Rounded frame: dark base + subtle edge.
                         Rectangle {
                             anchors.fill: parent
                             color: Colors.bg
                             border.width: 1
                             border.color: Colors.hairline
+                            radius: card.cornerRadius
                         }
-                        // Straight content (inverse shear) + PreserveAspectCrop.
+                        // Straight content (inverse shear) with a rounded mask.
                         Item {
+                            id: imageFrame
                             anchors.fill: parent
                             anchors.margins: carousel.bw
                             clip: true
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle {
+                                    width: imageFrame.width
+                                    height: imageFrame.height
+                                    radius: Math.max(0, card.cornerRadius - carousel.bw)
+                                }
+                            }
                             Image {
                                 anchors.centerIn: parent
                                 width: card.width + card.height * Math.abs(carousel.skew) + 12
@@ -305,7 +335,7 @@ Scope {
                                 fillMode: Image.PreserveAspectCrop
                                 source: model.fileUrl
                                 asynchronous: true; cache: true; mipmap: true
-                                sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
+                                sourceSize: Qt.size(Math.ceil(carousel.iw + carousel.ih * Math.abs(carousel.skew) + 12), Math.ceil(carousel.ih))
                                 transform: Matrix4x4 {
                                     matrix: Qt.matrix4x4(1, -carousel.skew, 0, carousel.skew * card.height / 2,
                                                          0, 1, 0, 0,

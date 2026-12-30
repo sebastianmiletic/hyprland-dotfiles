@@ -10,7 +10,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colGlassPanel
 
     NotificationList {
         anchors.fill: parent

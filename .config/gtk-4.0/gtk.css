@@ -1,0 +1,601 @@
+/*
+* GTK colors generated with Matugen
+* The source template is here: ~/.config/matugen/templates/gtk-4.0/gtk.css
+*/
+
+@media (prefers-color-scheme: light) {
+    /* Accents */
+    @define-color accent_color #000000;
+    @define-color accent_hover_color rgba(0, 0, 0, 0.08);
+    @define-color accent_vibrant_hover_color rgba(0, 0, 0, 0.18);
+    @define-color accent_active_color rgba(0, 0, 0, 0.1);
+    @define-color accent_vibrant_active_color rgba(0, 0, 0, 0.26);
+    @define-color accent_fg_color #e2e2e2;
+    @define-color accent_bg_color #000000;
+    @define-color destructive_bg_color #ffdad6;
+    @define-color destructive_fg_color #410002;
+    @define-color destructive_color #ba1a1a;
+    @define-color success_bg_color #B5CCBA;
+    @define-color success_fg_color #213528;
+    @define-color success_color #374B3E;
+    /* Base surfaces */
+    @define-color window_bg_color #f9f9f9;
+    @define-color window_fg_color #1b1b1b;
+    @define-color headerbar_bg_color #eeeeee;
+    @define-color headerbar_backdrop_color #eeeeee;
+    @define-color headerbar_fg_color #1b1b1b;
+    @define-color card_bg_color #eeeeee;
+    @define-color card_fg_color #1b1b1b;
+    @define-color sidebar_bg_color #f9f9f9;
+    @define-color sidebar_fg_color #1b1b1b;
+    @define-color sidebar_row_active_bg_color #e2e2e2;
+    @define-color sidebar_row_active_fg_color #1b1b1b;
+    @define-color secondary_sidebar_bg_color #f3f3f3;
+    @define-color secondary_sidebar_backdrop_color #f3f3f3;
+    @define-color secondary_sidebar_fg_color #474747;
+    @define-color sidebar_border_color @sidebar_bg_color;
+    @define-color sidebar_backdrop_color @sidebar_bg_color;
+    @define-color view_bg_color #ffffff;
+    @define-color view_fg_color #1b1b1b;
+    @define-color overview_bg_color #ffffff;
+    @define-color overview_fg_color #1b1b1b;
+    /* Popups */
+    @define-color popover_bg_color #e2e2e2;
+    @define-color popover_fg_color #1b1b1b;
+    @define-color popover_fg_hover_color rgba(27, 27, 27, 0.08);
+    @define-color dialog_bg_color #e8e8e8;
+    @define-color dialog_fg_color #1b1b1b;
+    @define-color thumbnail_bg_color #e8e8e8;
+    @define-color thumbnail_fg_color #1b1b1b;
+
+    /* Material */
+    @define-color inverse_on_surface #f1f1f1;
+    @define-color inverse_primary #c6c6c6;
+    @define-color inverse_surface #303030;
+    @define-color surface_container_highest #e2e2e2;
+    @define-color surface_container_high #e8e8e8;
+    @define-color on_surface_variant #474747;
+    @define-color surface_variant #e2e2e2;
+
+    @define-color outline #777777;
+
+    /* Material state layers */
+    @define-color inverse_on_surface_hover rgba(241, 241, 241, 0.08);
+    @define-color inverse_on_surface_active rgba(241, 241, 241, 0.18);
+    @define-color inverse_primary_hover rgba(198, 198, 198, 0.08);
+    @define-color inverse_primary_active rgba(198, 198, 198, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+    /* Accents */
+    @define-color accent_color #ffffff;
+    @define-color accent_hover_color rgba(255, 255, 255, 0.08);
+    @define-color accent_vibrant_hover_color rgba(255, 255, 255, 0.18);
+    @define-color accent_active_color rgba(255, 255, 255, 0.1);
+    @define-color accent_vibrant_active_color rgba(255, 255, 255, 0.2);
+    @define-color accent_fg_color #1b1b1b;
+    @define-color accent_bg_color #ffffff;
+    @define-color destructive_bg_color #93000a;
+    @define-color destructive_fg_color #ffdad6;
+    @define-color destructive_color #ffb4ab;
+    @define-color success_bg_color #374B3E;
+    @define-color success_fg_color #D1E9D6;
+    @define-color success_color #B5CCBA;
+    /* Base surfaces */
+    @define-color window_bg_color #131313;
+    @define-color window_fg_color #e2e2e2;
+    @define-color headerbar_bg_color #1f1f1f;
+    @define-color headerbar_backdrop_color #1f1f1f;
+    @define-color headerbar_fg_color #e2e2e2;
+    @define-color card_bg_color #1f1f1f;
+    @define-color card_fg_color #e2e2e2;
+    @define-color sidebar_bg_color #131313;
+    @define-color sidebar_fg_color #e2e2e2;
+    @define-color sidebar_row_active_bg_color #474747;
+    @define-color sidebar_row_active_fg_color #e2e2e2;
+    @define-color secondary_sidebar_bg_color #1b1b1b;
+    @define-color secondary_sidebar_backdrop_color #1b1b1b;
+    @define-color secondary_sidebar_fg_color #c6c6c6;
+    @define-color sidebar_border_color @sidebar_bg_color;
+    @define-color sidebar_backdrop_color @sidebar_bg_color;
+    @define-color view_bg_color #0e0e0e;
+    @define-color view_fg_color #e2e2e2;
+    @define-color overview_bg_color #0e0e0e;
+    @define-color overview_fg_color #e2e2e2;
+    /* Popups */
+    @define-color popover_bg_color #353535;
+    @define-color popover_fg_color #e2e2e2;
+    @define-color popover_fg_hover_color rgba(226, 226, 226, 0.08);
+    @define-color dialog_bg_color #2a2a2a;
+    @define-color dialog_fg_color #e2e2e2;
+    @define-color thumbnail_bg_color #2a2a2a;
+    @define-color thumbnail_fg_color #e2e2e2;
+
+    /* Material */
+    @define-color inverse_on_surface #303030;
+    @define-color inverse_primary #5e5e5e;
+    @define-color inverse_surface #e2e2e2;
+    @define-color surface_container_highest #353535;
+    @define-color surface_container_high #2a2a2a;
+    @define-color on_surface_variant #c6c6c6;
+    @define-color surface_variant #474747;
+
+    @define-color outline #919191;
+
+    /* Material state layers */
+    @define-color inverse_on_surface_hover rgba(48, 48, 48, 0.08);
+    @define-color inverse_on_surface_active rgba(48, 48, 48, 0.18);
+    @define-color inverse_primary_hover rgba(94, 94, 94, 0.08);
+    @define-color inverse_primary_active rgba(94, 94, 94, 0.18);
+}
+
+* {
+  caret-color: @accent_color;
+}
+
+window {
+  background: @window_bg_color;
+}
+
+.text-button {
+  border-radius: 999px;
+}
+
+.text-button,
+.text-button * {
+  font-weight: 500;
+}
+
+splitbutton {
+  background-color: transparent;
+}
+
+splitbutton button {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+splitbutton separator {
+  color: transparent;
+}
+
+splitbutton menubutton {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+.popup-menu-item {
+  background-color: transparent;
+  border-radius: 999px;
+}
+
+#NautilusPathBar #NautilusPathButton *,
+.nautilus-pathbar .nautilus-path-button * {
+    color: @sidebar_row_active_fg_color;
+    font-weight: 400;
+}
+
+#NautilusPathBar #NautilusPathButton,
+.nautilus-pathbar .nautilus-path-button {
+    background: @accent_active_color;
+    border-radius: 4px;
+    margin: 0;
+    margin-right: 2px;
+}
+
+#NautilusPathBar #NautilusPathButton:hover,
+.nautilus-pathbar .nautilus-path-button:hover {
+    background: @accent_vibrant_hover_color;
+}
+
+#NautilusPathBar #NautilusPathButton:active,
+.nautilus-pathbar .nautilus-path-button:active {
+    background: @accent_vibrant_active_color;
+}
+
+#NautilusPathButton,
+.nautilus-pathbar {
+    background: transparent;
+}
+
+#NautilusPathBar box box:first-child #NautilusPathButton,
+.nautilus-pathbar box box:first-child .nautilus-path-button {
+    border-radius: 24px 4px 4px 24px;
+}
+
+#NautilusPathBar box box:last-child #NautilusPathButton,
+.nautilus-pathbar box box:last-child .nautilus-path-button {
+    border-radius: 4px 24px 24px 4px;
+}
+
+#NautilusPathBar #NautilusPathButton.current-dir.current-dir,
+.nautilus-pathbar .nautilus-path-button.current-dir.current-dir {
+    border-radius: 999px;
+}
+
+#NautilusPathBar .dim-label,
+.nautilus-pathbar .dim-label {
+    font-size: 0;
+}
+
+#NautilusPathBar button .dim-label,
+.nautilus-pathbar button .dim-label {
+    font-size: 14px;
+    opacity: 100%;
+}
+
+#NautilusPathBar button,
+.nautilus-pathbar button {
+    border-radius: 8px;
+}
+#NautilusPathBar button:checked,
+.nautilus-pathbar button:checked {
+    background: @accent_vibrant_hover_color;
+}
+
+headerbar button {
+  border-radius: 999px;
+}
+
+headerbar >windowhandle box stack > box:nth-child(2) {
+	background: @accent_active_color;
+	border-radius: 8px;
+}
+
+.nautilus-list-view,
+.nautilus-grid-view {
+  background: @secondary_sidebar_bg_color;
+  border-radius: 16px;
+}
+
+.navigation-sidebar row * {
+  color: @sidebar_fg_color;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.navigation-sidebar row {
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.navigation-sidebar row:hover {
+  background: @accent_hover_color;
+}
+
+.navigation-sidebar row:active {
+  background: @accent_active_color;
+}
+
+.navigation-sidebar row:selected {
+  background: @sidebar_row_active_bg_color;
+}
+
+.navigation-sidebar row:selected * {
+  color: @sidebar_row_active_fg_color;
+}
+
+banner widget {
+  border-radius: 16px 0 0 16px;
+  margin-bottom: 8px;
+  background-color: @secondary_sidebar_bg_color;
+}
+
+.boxed-list {
+  box-shadow: none;
+  background-color: @window_bg_color;
+}
+
+.boxed-list row {
+  background: @card_bg_color;
+  border-radius: 4px;
+  border: none;
+  margin-bottom: 2px;
+}
+
+.boxed-list row.activatable:hover {
+  background-color: @thumbnail_bg_color;
+}
+
+.boxed-list row.activatable:active {
+  background-color: @popover_bg_color;
+}
+
+.horizontal>listview>row {
+  background-color: transparent;
+}
+
+.boxed-list row:insensitive {
+  background-color: @card_bg_color;
+}
+
+.text-button.toggle {
+  border-radius: 4px;
+  background-color: @surface_container_highest;
+  margin-left: 2px;
+}
+
+.text-button.toggle:hover {
+  background-color: @surface_variant;
+}
+
+.text-button.toggle:active {
+  background-color: @surface_container_highest;
+}
+
+.text-button.toggle * {
+  color: @on_surface_variant;
+  font-weight: 400;
+}
+
+.boxed-list row:first-child {
+  border-radius: 16px 16px 4px 4px;
+}
+
+.boxed-list row:last-child {
+  border-radius: 4px 4px 16px 16px;
+  margin-bottom: 0;
+}
+
+.text-button.toggle:first-child {
+  border-radius: 16px 4px 4px 16px;
+}
+
+.text-button.toggle:last-child {
+  border-radius: 4px 16px 16px 4px;
+}
+
+.boxed-list row:first-child:last-child,
+.text-button.toggle:first-child:last-child {
+  border-radius: 16px;
+}
+
+.text-button.toggle:checked {
+  background-color: @accent_bg_color;
+  border-radius: 999px;
+}
+
+.text-button.toggle:checked * {
+  color: @accent_fg_color;
+  font-weight: 500;
+}
+
+button.back {
+  border-radius: 999px;
+  background-color: @accent_hover_color;
+  padding-left: 4px;
+  padding-right: 6px;
+}
+
+button.back * {
+  font-size: 12px;
+}
+
+button.back:hover {
+  background-color: @accent_hover_color;
+}
+
+button.back:active {
+  background-color: @accent_active_color;
+}
+
+/* switch */
+
+switch {
+  background: @secondary_sidebar_bg_color;
+  border: @outline 2px solid;
+  padding: 0;
+}
+
+switch:checked {
+  background: @accent_color;
+  border-color: @accent_color;
+}
+
+switch slider {
+  background: @outline;
+  margin: 3px;
+  min-width: 0;
+  min-height: 0;
+}
+
+switch:checked slider {
+  background: @accent_fg_color;
+  outline: transparent 2px solid;
+  margin: 0px;
+}
+
+/* toast */
+
+toast {
+  border-radius: 999px;
+  padding: 6px 6px 6px 10px;
+  background-color: @inverse_surface;
+  color: @inverse_on_surface;
+}
+
+toast .heading {
+  font-weight: 400;
+}
+
+toast button {
+  background-color: transparent;
+  color: @inverse_primary;
+}
+
+toast button:hover {
+  background-color: @inverse_primary_hover;
+}
+
+toast button:active {
+  background-color: @inverse_primary_active;
+}
+
+toast button:last-child {
+  color: @inverse_on_surface;
+}
+
+toast button:last-child:hover {
+  background-color: @inverse_on_surface_hover;
+}
+
+toast button:last-child:active {
+  background-color: @inverse_on_surface_active;
+}
+
+.collapse-spacing.vertical {
+  padding-bottom: 0;
+}
+
+tabbox {
+  padding: 0;
+}
+
+tabbox tabboxchild tab,
+tabbox tabboxchild {
+  background: transparent;
+  padding: 0 8px 3px;
+  border-radius: 999px;
+}
+
+tabbox tabboxchild tab {
+  padding: 3px 8px;
+}
+
+tab:hover {
+  background: @accent_hover_color;
+}
+
+tab:active,
+tab:selected {
+  background: @accent_active_color;
+}
+
+tab .tab-title {
+  padding: 0 12px;
+  color: @secondary_sidebar_fg_color;
+}
+
+tab .tab-title label {
+  border: none;
+  font-weight: 500;
+}
+
+tab:selected .tab-title label {
+  padding: 6px 0;
+  color: @accent_color;
+}
+
+/* popup menu */
+
+popover listview.view row,
+popover listview.view row:first-child,
+popover listview.view row:last-child {
+  background: transparent;
+  border-radius: 8px;
+}
+
+popover contents,
+popover arrow {
+  background: @secondary_sidebar_bg_color;
+}
+
+popover listview.view row:hover {
+  background: @popover_fg_hover_color;
+}
+
+popover listview.view row:active {
+  background: @popover_fg_active_color;
+}
+
+modelbutton {
+  padding: 2px 10px;
+}
+
+modelbutton * {
+  color: @popover_fg_color;
+}
+
+modelbutton:hover {
+  background-color: @popover_fg_hover_color;
+}
+
+tooltip {
+  background-color: @inverse_surface;
+  color: @inverse_on_surface;
+  font-size: 11px;
+  padding: 5px 9px;
+}
+
+/* search */
+
+.entry-completion.entry-completion.entry-completion contents {
+	padding: 0;
+}
+.image-button.flat arrow {
+  background: transparent;
+}
+
+/* Finder / Nautilus glass matching the Hyprland bar */
+window.nautilus-window,
+.nautilus-window,
+window.nautilus-window.background,
+window.nautilus-window > contents {
+  background-color: rgba(3, 3, 4, 0.30);
+  background-image: none;
+  box-shadow: none;
+}
+window.nautilus-window headerbar,
+window.nautilus-window .top-bar,
+window.nautilus-window toolbarview,
+window.nautilus-window paned,
+window.nautilus-window .navigation-sidebar,
+window.nautilus-window navigation-sidebar,
+window.nautilus-window .nautilus-list-view,
+window.nautilus-window .nautilus-grid-view,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-grid-view {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+window.nautilus-window .nautilus-list-view,
+window.nautilus-window .nautilus-grid-view,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-grid-view {
+  background-color: rgba(3, 3, 4, 0.18);
+  border-radius: 16px;
+}
+window.nautilus-window .navigation-sidebar,
+window.nautilus-window navigation-sidebar {
+  background-color: rgba(3, 3, 4, 0.10);
+  border-radius: 16px;
+  margin: 8px;
+}
+window.nautilus-window headerbar {
+  border: none;
+  box-shadow: none;
+}
+window.nautilus-window .nautilus-path-button,
+window.nautilus-window #NautilusPathBar,
+window.nautilus-window .nautilus-pathbar {
+  background-color: transparent;
+}
+window.nautilus-window .nautilus-path-button {
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+window.nautilus-window .nautilus-path-button:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+window.nautilus-window .nautilus-path-button.current-dir {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+window.nautilus-window placessidebar,
+window.nautilus-window .navigation-sidebar list {
+  background-color: transparent;
+}

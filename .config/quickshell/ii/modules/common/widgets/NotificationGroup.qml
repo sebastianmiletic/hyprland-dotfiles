@@ -122,7 +122,7 @@ MouseArea { // Notification group area
         id: background
         anchors.left: parent.left
         width: parent.width
-        color: root.containsMouse ? Appearance.colors.colLayer2Hover : (popup ? Appearance.colors.colBackgroundSurfaceContainer : Appearance.colors.colLayer2)
+        color: root.containsMouse ? Appearance.colors.colGlassItemHover : (popup ? Appearance.colors.colGlass : Appearance.colors.colGlassPanel)
         radius: Appearance.rounding.normal
         border.width: 1
         border.color: root.critical ? Appearance.colors.colError : Appearance.colors.colLayer0Border

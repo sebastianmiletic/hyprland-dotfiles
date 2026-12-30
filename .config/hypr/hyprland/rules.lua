@@ -3,8 +3,9 @@
 -- Disable blur for xwayland context menus
 hl.window_rule({match = {class = "^()$", title = "^()$" },                   no_blur = true })
 
--- Disable blur for every window
-hl.window_rule({match = {class = ".*" }, no_blur = true })
+-- Blur is enabled by default so transparent glass surfaces (bar popups,
+-- Finder/Nautilus, kitty, Firefox) get proper backdrop blur. Opaque apps in
+-- custom/rules.lua can opt out where needed.
 
 -- Floating
 hl.window_rule({match = {title = "^(Open File)(.*)$" },                      center = true})

@@ -36,3 +36,63 @@
 @define-color popover_fg_color #e2e2e2;
 @define-color dialog_bg_color #2a2a2a;
 @define-color dialog_fg_color #e2e2e2;
+
+/* Finder / Nautilus glass matching the Hyprland bar */
+window.nautilus-window,
+.nautilus-window,
+window.nautilus-window.background,
+window.nautilus-window > contents {
+  background-color: rgba(3, 3, 4, 0.30);
+  background-image: none;
+  box-shadow: none;
+}
+window.nautilus-window headerbar,
+window.nautilus-window .top-bar,
+window.nautilus-window toolbarview,
+window.nautilus-window paned,
+window.nautilus-window .navigation-sidebar,
+window.nautilus-window navigation-sidebar,
+window.nautilus-window .nautilus-list-view,
+window.nautilus-window .nautilus-grid-view,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-grid-view {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+window.nautilus-window .nautilus-list-view,
+window.nautilus-window .nautilus-grid-view,
+.nautilus-window .nautilus-list-view,
+.nautilus-window .nautilus-grid-view {
+  background-color: rgba(3, 3, 4, 0.18);
+  border-radius: 16px;
+}
+window.nautilus-window .navigation-sidebar,
+window.nautilus-window navigation-sidebar {
+  background-color: rgba(3, 3, 4, 0.10);
+  border-radius: 16px;
+  margin: 8px;
+}
+window.nautilus-window headerbar {
+  border: none;
+  box-shadow: none;
+}
+window.nautilus-window .nautilus-path-button,
+window.nautilus-window #NautilusPathBar,
+window.nautilus-window .nautilus-pathbar {
+  background-color: transparent;
+}
+window.nautilus-window .nautilus-path-button {
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+window.nautilus-window .nautilus-path-button:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+window.nautilus-window .nautilus-path-button.current-dir {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+window.nautilus-window placessidebar,
+window.nautilus-window .navigation-sidebar list {
+  background-color: transparent;
+}

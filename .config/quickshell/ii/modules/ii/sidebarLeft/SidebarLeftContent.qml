@@ -62,6 +62,7 @@ Item {
             visible: tabButtonList.length > 0
             Layout.alignment: Qt.AlignHCenter
             enableShadow: false
+            colBackground: Appearance.colors.colGlassPanel
             ToolbarTabBar {
                 id: tabBar
                 Layout.alignment: Qt.AlignHCenter
@@ -76,7 +77,7 @@ Item {
             implicitWidth: swipeView.implicitWidth
             implicitHeight: swipeView.implicitHeight
             radius: Appearance.rounding.normal
-            color: Appearance.colors.colLayer1
+            color: Appearance.colors.colGlassPanel
 
             SwipeView { // Content pages
                 id: swipeView

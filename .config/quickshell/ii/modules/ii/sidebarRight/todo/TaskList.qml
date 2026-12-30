@@ -50,7 +50,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 implicitHeight: todoContentRowLayout.implicitHeight
-                color: Appearance.colors.colLayer2
+                color: Appearance.colors.colGlassItem
                 radius: Appearance.rounding.small
 
                 ColumnLayout {

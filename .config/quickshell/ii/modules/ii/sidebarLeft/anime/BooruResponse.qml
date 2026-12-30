@@ -50,7 +50,7 @@ Rectangle {
     }
 
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colGlassPanel
 
     ColumnLayout {
         id: columnLayout

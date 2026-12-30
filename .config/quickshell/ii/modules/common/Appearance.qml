@@ -110,6 +110,12 @@ Singleton {
 
     colors: QtObject {
         property color colSubtext: m3colors.m3outline
+        // Shared translucent glass treatment matching the bar pills.
+        property color colGlass: Qt.rgba(0.03, 0.03, 0.04, 0.30)
+        property color colGlassPanel: Qt.rgba(0.03, 0.03, 0.04, 0.24)
+        property color colGlassItem: Qt.rgba(1, 1, 1, 0.06)
+        property color colGlassItemHover: Qt.rgba(1, 1, 1, 0.11)
+        property color colGlassItemActive: Qt.rgba(1, 1, 1, 0.16)
         // Layer 0
         property color colLayer0Base: ColorUtils.mix(m3colors.m3background, m3colors.m3primary, Config.options.appearance.extraBackgroundTint ? 0.99 : 1)
         property color colLayer0: ColorUtils.transparentize(colLayer0Base, root.backgroundTransparency)

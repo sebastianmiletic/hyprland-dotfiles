@@ -99,10 +99,10 @@ Item {
                     visible: root.completed
                     implicitWidth: 22
                     implicitHeight: 22
-                    colBackground: headerMouseArea.containsMouse ? Appearance.colors.colLayer2Hover
-                        : ColorUtils.transparentize(Appearance.colors.colLayer2, 1)
-                    colBackgroundHover: Appearance.colors.colLayer2Hover
-                    colRipple: Appearance.colors.colLayer2Active
+                    colBackground: headerMouseArea.containsMouse ? Appearance.colors.colGlassItemHover
+                        : ColorUtils.transparentize(Appearance.colors.colGlassItem, 1)
+                    colBackgroundHover: Appearance.colors.colGlassItemHover
+                    colRipple: Appearance.colors.colGlassItemActive
 
                     onClicked: { root.collapsed = !root.collapsed }
                     
@@ -150,7 +150,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 implicitHeight: messageTextBlock.implicitHeight
-                color: Appearance.colors.colLayer2
+                color: Appearance.colors.colGlassItem
 
                 // Load data for the message at the correct scope
                 property bool editing: root.editing

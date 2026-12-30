@@ -5,7 +5,7 @@ Rectangle {
     id: root
 
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colGlassPanel
 
     signal openAudioOutputDialog()
     signal openAudioInputDialog()

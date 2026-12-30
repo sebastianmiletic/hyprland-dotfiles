@@ -380,7 +380,7 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
                 implicitWidth: statusRowLayout.implicitWidth + 10 * 2
                 implicitHeight: Math.max(statusRowLayout.implicitHeight, 38)
                 radius: Appearance.rounding.normal - root.padding
-                color: messageListView.atYBeginning ? Appearance.colors.colLayer2 : Appearance.colors.colLayer2Base
+                color: messageListView.atYBeginning ? Appearance.colors.colGlassItem : Appearance.colors.colGlassPanel
                 Behavior on color {
                     animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
                 }
@@ -556,7 +556,7 @@ Inline w/ backslash and round brackets \\(e^{i\\pi} + 1 = 0\\)
             property real spacing: 5
             Layout.fillWidth: true
             radius: Appearance.rounding.normal - root.padding
-            color: Appearance.colors.colLayer2
+            color: Appearance.colors.colGlassItem
             implicitHeight: Math.max(inputFieldRowLayout.implicitHeight + 10, 45)
                 + modelQuotaIndicator.implicitHeight + spacing
                 + (attachedFileIndicator.implicitHeight + spacing + attachedFileIndicator.anchors.topMargin)

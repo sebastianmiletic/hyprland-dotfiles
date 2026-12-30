@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
@@ -40,15 +41,32 @@ StyledPopup {
         const total = ResourceUsage.memoryTotal || 1;
         return Math.max(0, Math.min(100, Math.round((Number(kb) / total) * 100))) + "%";
     }
-    function iconFor(name) {
+    function appIconSource(name) {
+        const key = String(name || "").toLowerCase();
+        const map = {
+            "firefox": "firefox",
+            "opencode": "opencode",
+            "codex": "codex",
+            "quickshell": "org.quickshell",
+            "hyprland": "hyprland",
+            "kitty": "kitty",
+            "blender": "blender",
+            "steam": "steam",
+        };
+        const iconName = map[key] || key;
+        return Quickshell.iconPath(iconName, "");
+    }
+    function fallbackIconFor(name) {
         switch (String(name || "").toLowerCase()) {
             case "firefox": return "local_fire_department";
             case "opencode": return "code";
+            case "codex": return "terminal";
             case "hyprland": return "desktop_windows";
             case "quickshell": return "widgets";
             case "kitty": return "terminal";
             case "blender": return "view_in_ar";
             case "steam": return "sports_esports";
+            case "btrfs-transaction": return "storage";
             default: return "terminal";
         }
     }
@@ -149,16 +167,33 @@ StyledPopup {
             Layout.rightMargin: 8
             spacing: 8
 
-            Rectangle {
+            Item {
+                id: procIcon
                 Layout.preferredWidth: 22
                 Layout.preferredHeight: 22
                 Layout.alignment: Qt.AlignVCenter
-                radius: 11
-                color: ColorUtils.transparentize(Appearance.colors.colLayer2, 0.45)
+                readonly property string iconSrc: root.appIconSource(row.procName)
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 22
+                    height: 22
+                    radius: 11
+                    visible: procIcon.iconSrc.length === 0
+                    color: ColorUtils.transparentize(Appearance.colors.colGlassItem, 0.45)
+                }
+                Loader {
+                    anchors.centerIn: parent
+                    active: procIcon.iconSrc.length > 0
+                    sourceComponent: IconImage {
+                        implicitSize: 18
+                        source: procIcon.iconSrc
+                    }
+                }
                 MaterialSymbol {
                     anchors.centerIn: parent
-                    text: root.iconFor(row.procName)
-                    iconSize: 13
+                    visible: procIcon.iconSrc.length === 0
+                    text: root.fallbackIconFor(row.procName)
+                    iconSize: 14
                     color: Appearance.colors.colSubtext
                 }
             }
@@ -190,18 +225,29 @@ StyledPopup {
             width: root.cardWidth
             spacing: 8
 
-            // Four centered transparent metrics
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: 2
-                Layout.leftMargin: 6
-                Layout.rightMargin: 6
-                spacing: 28
+            // Four centered metrics grouped inside one prominent glass pill
+            Rectangle {
+                id: metricsPill
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
+                Layout.topMargin: 6
+                Layout.preferredHeight: metricsRow.implicitHeight + 22
+                radius: height / 2
+                color: Qt.rgba(1, 1, 1, 0.065)
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.085)
 
-                Metric { icon: "speed"; label: "CPU"; value: Math.round(ResourceUsage.cpuUsage * 100) + "%" }
-                Metric { icon: "memory"; label: "RAM"; value: Math.round(ResourceUsage.memoryUsedPercentage * 100) + "%" }
-                Metric { icon: "swap_horiz"; label: "SWAP"; value: Math.round(ResourceUsage.swapUsedPercentage * 100) + "%" }
-                Metric { icon: "developer_board"; label: "GPU"; value: (root.stats.gpu?.percent ?? 0) + "%" }
+                RowLayout {
+                    id: metricsRow
+                    anchors.centerIn: parent
+                    spacing: 24
+
+                    Metric { icon: "speed"; label: "CPU"; value: Math.round(ResourceUsage.cpuUsage * 100) + "%" }
+                    Metric { icon: "memory"; label: "RAM"; value: Math.round(ResourceUsage.memoryUsedPercentage * 100) + "%" }
+                    Metric { icon: "swap_horiz"; label: "SWAP"; value: Math.round(ResourceUsage.swapUsedPercentage * 100) + "%" }
+                    Metric { icon: "developer_board"; label: "GPU"; value: (root.stats.gpu?.percent ?? 0) + "%" }
+                }
             }
 
             Separator {}

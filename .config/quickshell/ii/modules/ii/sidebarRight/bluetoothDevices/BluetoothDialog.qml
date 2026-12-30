@@ -24,7 +24,7 @@ WindowDialog {
         Layout.fillWidth: true
         implicitHeight: 94
         radius: Appearance.rounding.small
-        color: Appearance.colors.colLayer2
+        color: Appearance.colors.colGlassItem
 
         ColumnLayout {
             anchors.fill: parent

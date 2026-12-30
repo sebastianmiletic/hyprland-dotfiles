@@ -110,7 +110,7 @@ Item { // Wrapper
         implicitWidth: columnLayout.implicitWidth
         implicitHeight: columnLayout.implicitHeight
         radius: searchBar.height / 2 + searchBar.verticalPadding
-        color: Qt.rgba(0.03, 0.03, 0.04, 0.72)
+        color: Appearance.colors.colGlass
 
         Behavior on implicitHeight {
             id: searchHeightBehavior

@@ -40,12 +40,9 @@ hl.window_rule({
     border_size = 0
 })
 
--- These shell surfaces already draw opaque/material containers and gain no
--- useful detail from blurring the entire screen behind them.
-hl.layer_rule({ match = { namespace = "quickshell:(sidebarRight|wallpaperSelector)" }, blur = false })
-hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = true })
--- Bar hover popups use the exact same transparent glass + blur treatment.
-hl.layer_rule({ match = { namespace = "quickshell:popup" }, blur = true, xray = true, ignore_alpha = 0.0 })
+-- Glass surfaces use the exact same transparent + blur treatment as the bar.
+hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = true, xray = true, ignore_alpha = 0.0 })
+hl.layer_rule({ match = { namespace = "quickshell:(popup|sidebarLeft|sidebarRight|overview|workspaceOverview|notificationPopup)" }, blur = true, xray = true, ignore_alpha = 0.0 })
 
 -- Firefox: dark glass translucency with blur, matching the terminal/browser setup.
 hl.window_rule({
@@ -60,6 +57,8 @@ hl.window_rule({
 hl.window_rule({
     match = {class = "^org[.]gnome[.]Nautilus$"},
     float = true,
+    no_blur = false,
+    no_shadow = true,
     border_size = 0
 })
 hl.window_rule({

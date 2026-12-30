@@ -17,7 +17,7 @@ Rectangle {
     default property alias actionButtons: actions.data
     Layout.fillWidth: true
     implicitHeight: Math.max(150, inputColumn.implicitHeight)
-    color: Appearance.colors.colLayer2
+    color: Appearance.colors.colGlassItem
     radius: Appearance.rounding.normal
 
     signal inputTextChanged(); // Signal emitted when text changes

@@ -130,7 +130,7 @@ ColumnLayout {
             bottomLeftRadius: codeBlockBackgroundRounding
             topRightRadius: Appearance.rounding.unsharpen
             bottomRightRadius: Appearance.rounding.unsharpen
-            color: Appearance.colors.colLayer2
+            color: Appearance.colors.colGlassItem
 
             ColumnLayout {
                 id: lineNumberColumnLayout
@@ -165,7 +165,7 @@ ColumnLayout {
             bottomLeftRadius: Appearance.rounding.unsharpen
             topRightRadius: Appearance.rounding.unsharpen
             bottomRightRadius: codeBlockBackgroundRounding
-            color: Appearance.colors.colLayer2
+            color: Appearance.colors.colGlassItem
             implicitHeight: codeColumnLayout.implicitHeight
 
             ColumnLayout {
@@ -203,7 +203,7 @@ ColumnLayout {
                         contentItem: Rectangle {
                             implicitHeight: 6
                             radius: Appearance.rounding.small
-                            color: Appearance.colors.colLayer2Active
+                            color: Appearance.colors.colGlassItemActive
                         }
                     }
 

@@ -10,9 +10,9 @@ RippleButton {
     required property bool input
 
     buttonRadius: Appearance.rounding.small
-    colBackground: Appearance.colors.colLayer2
-    colBackgroundHover: Appearance.colors.colLayer2Hover
-    colRipple: Appearance.colors.colLayer2Active
+    colBackground: Appearance.colors.colGlassItem
+    colBackgroundHover: Appearance.colors.colGlassItemHover
+    colRipple: Appearance.colors.colGlassItemActive
 
     implicitHeight: contentItem.implicitHeight + 6 * 2
     implicitWidth: contentItem.implicitWidth + 6 * 2

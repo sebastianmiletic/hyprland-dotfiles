@@ -21,6 +21,7 @@ Item {
     readonly property real topMargin: 8
     readonly property real pillHeight: Appearance.sizes.baseBarHeight - 4   // 48 logical px
     readonly property bool compact: width < 1200
+    readonly property bool mediaActive: (MprisController.activePlayer?.trackTitle?.length ?? 0) > 0
 
     readonly property real notchLeft: Math.round((width - notchWidth) / 2)
     readonly property real notchRight: notchLeft + notchWidth
@@ -157,15 +158,17 @@ Item {
                     anchors.centerIn: parent
                     width: implicitWidth
                     height: root.pillHeight
-                    showDate: !root.compact
+                    // Hide the date while media is playing so the compact media
+                    // pill always fits inside the right zone without overflowing.
+                    showDate: !root.compact && !root.mediaActive
                 }
             }
 
             // Pill: media (only when a track is active)
             GlassPill {
                 Layout.preferredHeight: root.pillHeight
-                Layout.preferredWidth: visible ? mediaWidget.implicitWidth + 22 : 0
-                visible: MprisController.activePlayer?.trackTitle?.length > 0 && !root.compact
+                Layout.preferredWidth: visible ? mediaWidget.implicitWidth + 18 : 0
+                visible: root.mediaActive && !root.compact
 
                 Media {
                     id: mediaWidget

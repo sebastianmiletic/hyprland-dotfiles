@@ -16,7 +16,9 @@ Item {
     readonly property string cleanedTitle: StringUtils.cleanMusicTitle(activePlayer?.trackTitle) || Translation.tr("No media")
 
     Layout.fillHeight: true
-    implicitWidth: rowLayout.implicitWidth + rowLayout.spacing * 2
+    // Keep the media pill compact so it always fits beside the clock/status:
+    // long titles/artists are elided instead of pushing pills off-screen.
+    implicitWidth: 176
     implicitHeight: Appearance.sizes.barHeight
 
     Timer {
@@ -45,8 +47,10 @@ Item {
     RowLayout { // Real content
         id: rowLayout
 
-        spacing: 4
+        spacing: 5
         anchors.fill: parent
+        anchors.leftMargin: 2
+        anchors.rightMargin: 4
 
         ClippedFilledCircularProgress {
             id: mediaCircProg
@@ -74,13 +78,13 @@ Item {
 
         StyledText {
             visible: Config.options.bar.verbose
-            width: rowLayout.width - (CircularProgress.size + rowLayout.spacing * 2)
             Layout.alignment: Qt.AlignVCenter
-            Layout.fillWidth: true // Ensures the text takes up available space
-            Layout.rightMargin: rowLayout.spacing
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight // Truncates the text on the right
-            color: Appearance.colors.colOnLayer1
+            Layout.fillWidth: true
+            Layout.maximumWidth: 142
+            maximumLineCount: 1
+            horizontalAlignment: Text.AlignLeft
+            elide: Text.ElideRight
+            color: Appearance.colors.colOnLayer0
             text: `${cleanedTitle}${activePlayer?.trackArtist ? ' • ' + activePlayer.trackArtist : ''}`
         }
 

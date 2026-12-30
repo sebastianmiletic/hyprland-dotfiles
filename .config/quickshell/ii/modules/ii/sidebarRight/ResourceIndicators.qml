@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colGlassPanel
     border.width: 1
     border.color: Appearance.colors.colLayer0Border
     radius: Appearance.rounding.normal
@@ -46,7 +46,7 @@ Rectangle {
         required property string icon
         required property string label
         required property real value
-        color: Appearance.colors.colLayer2
+        color: Appearance.colors.colGlassItem
         radius: Appearance.rounding.small
 
         ColumnLayout {

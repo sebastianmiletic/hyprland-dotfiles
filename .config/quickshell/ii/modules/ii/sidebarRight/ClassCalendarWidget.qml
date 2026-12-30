@@ -10,7 +10,7 @@ import qs.modules.common.widgets
 Rectangle {
     id: root
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colGlassPanel
     clip: true
     property date selectedDate: initialDate()
     property var selectedClasses: ClassSchedule.classesForDate(selectedDate)
@@ -72,7 +72,7 @@ Rectangle {
             }
             Rectangle {
                 implicitWidth: countLabel.implicitWidth + 18; implicitHeight: 28; radius: 14
-                color: Appearance.colors.colLayer2
+                color: Appearance.colors.colGlassItem
                 StyledText { id: countLabel; anchors.centerIn: parent; text: root.selectedClasses.length; color: Appearance.colors.colOnLayer2; font.pixelSize: Appearance.font.pixelSize.small; font.weight: Font.DemiBold }
             }
         }
@@ -85,7 +85,7 @@ Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 34
                 radius: 11
-                color: Appearance.colors.colLayer2
+                color: Appearance.colors.colGlassItem
                 StyledText {
                     anchors.centerIn: parent
                     text: Qt.formatDate(root.selectedDate, "ddd, d MMM")
@@ -105,7 +105,7 @@ Rectangle {
             delegate: Rectangle {
                 required property var modelData
                 width: classList.width; height: 66; radius: Appearance.rounding.small
-                color: Appearance.colors.colLayer2
+                color: Appearance.colors.colGlassItem
                 border.width: 1; border.color: Appearance.colors.colLayer0Border
                 RowLayout {
                     anchors.fill: parent; anchors.margins: 10; spacing: 11
@@ -139,7 +139,7 @@ Rectangle {
         implicitWidth: 38
         implicitHeight: 34
         radius: 11
-        color: navMouse.containsMouse ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2
+        color: navMouse.containsMouse ? Appearance.colors.colGlassItemHover : Appearance.colors.colGlassItem
         Accessible.name: accessibleName
         Accessible.role: Accessible.Button
         MaterialSymbol { anchors.centerIn: parent; text: navButton.symbol; iconSize: 20; color: Appearance.colors.colOnLayer2 }

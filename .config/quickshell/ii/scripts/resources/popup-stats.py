@@ -20,20 +20,34 @@ GROUPS = {
     "kitten": "kitty",
     "qs": "quickshell",
     "hyprland": "hyprland",
+    "codex": "codex",
 }
 
-def group_name(comm):
+def read_cmdline(pid):
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return f.read().replace(b"\0", b" ").decode(errors="ignore").strip()
+    except Exception:
+        return ""
+
+
+def group_name(comm, cmd=""):
     key = comm.strip().lower()
+    low_cmd = cmd.lower()
     if key in GROUPS:
         return GROUPS[key]
     if key.startswith("firefox"):
         return "firefox"
-    if key.startswith("opencode"):
+    if key.startswith("opencode") or "opencode" in low_cmd:
         return "opencode"
+    if key.startswith("codex") or "codex" in low_cmd:
+        return "codex"
     if key.startswith("blender"):
         return "blender"
     if key.startswith("steam"):
         return "steam"
+    if key == "kitty" or key.startswith("kitten"):
+        return "kitty"
     return comm.strip()
 
 def read_proc(pid):
@@ -59,7 +73,10 @@ def read_proc(pid):
                         break
         except Exception:
             pass
-        return comm, utime + stime, pss_kb if pss_kb is not None else rss_kb
+        cmd = ""
+        if comm.strip().lower() in ("node", "bun", "nodejs", "python3", "codex", "opencode", "main"):
+            cmd = read_cmdline(pid)
+        return comm, utime + stime, pss_kb if pss_kb is not None else rss_kb, cmd
     except Exception:
         return None
 
@@ -72,10 +89,10 @@ def snapshot():
         rec = read_proc(pid)
         if rec is None:
             continue
-        comm, ticks, rss_kb = rec
+        comm, ticks, rss_kb, cmd = rec
         if rss_kb <= 0 and ticks == 0:
             continue
-        out[pid] = (comm, ticks, rss_kb)
+        out[pid] = (comm, ticks, rss_kb, cmd)
     return out
 
 def gpu_stats():
@@ -121,14 +138,14 @@ def main():
     elapsed = max(0.05, time.monotonic() - t0)
     groups = {}
     me = os.getpid()
-    for pid, (comm, ticks2, rss_kb) in second.items():
+    for pid, (comm, ticks2, rss_kb, cmd) in second.items():
         if pid == me:
             continue
         old = first.get(pid)
         ticks1 = old[1] if old else ticks2
         delta = max(0, ticks2 - ticks1)
         cpu = (delta / HZ) / elapsed * 100.0
-        name = group_name(comm)
+        name = group_name(comm, cmd)
         g = groups.setdefault(name, {"name": name, "cpu": 0.0, "mem_kb": 0})
         g["cpu"] += cpu
         g["mem_kb"] += rss_kb

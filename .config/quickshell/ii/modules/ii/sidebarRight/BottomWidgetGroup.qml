@@ -9,7 +9,7 @@ import qs.modules.ii.sidebarRight.todo
 Rectangle {
     id: root
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    color: Appearance.colors.colGlassPanel
     clip: true
     implicitHeight: 330
 
