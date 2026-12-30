@@ -54,39 +54,39 @@
     "background": {
       "base": "transparent",
       "raised": {
-        "base": "transparent",
-        "high": "transparent",
-        "max": "transparent"
+        "base": "#00000001",
+        "high": "#00000001",
+        "max": "#00000001"
       },
       "action": {
         "primary": {
-          "base": "transparent",
-          "$hovered": "transparent",
-          "$focused": "transparent",
-          "$selected": "transparent"
+          "base": "#00000001",
+          "$hovered": "#00000001",
+          "$focused": "#00000001",
+          "$selected": "#00000001"
         },
         "secondary": {
-          "base": "transparent"
+          "base": "#00000001"
         },
         "destructive": {
           "base": "$hue.red.400"
         }
       },
       "formfield": {
-        "base": "transparent"
+        "base": "#00000001"
       },
       "feedback": {
         "error": {
-          "base": "transparent"
+          "base": "#00000001"
         },
         "warning": {
-          "base": "transparent"
+          "base": "#00000001"
         },
         "success": {
-          "base": "transparent"
+          "base": "#00000001"
         },
         "info": {
-          "base": "transparent"
+          "base": "#00000001"
         }
       }
     },
@@ -104,9 +104,9 @@
         "hunkHeader": "#828bb8"
       },
       "background": {
-        "added": "transparent",
-        "removed": "transparent",
-        "context": "transparent"
+        "added": "#00000001",
+        "removed": "#00000001",
+        "context": "#00000001"
       },
       "highlight": {
         "added": "#b8db87",
@@ -115,8 +115,8 @@
       "lineNumber": {
         "text": "#8f8f8f",
         "background": {
-          "added": "transparent",
-          "removed": "transparent"
+          "added": "#00000001",
+          "removed": "#00000001"
         }
       }
     },
