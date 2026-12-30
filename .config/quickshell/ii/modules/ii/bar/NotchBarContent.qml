@@ -158,24 +158,15 @@ Item {
                     anchors.centerIn: parent
                     width: implicitWidth
                     height: root.pillHeight
-                    // Hide the date while media is playing so the compact media
-                    // pill always fits inside the right zone without overflowing.
-                    showDate: !root.compact && !root.mediaActive
+                    showDate: !root.compact
                 }
             }
 
-            // Pill: media (only when a track is active)
+            // Media pill disabled: keep playback/MPRIS support but never show the pill.
             GlassPill {
-                Layout.preferredHeight: root.pillHeight
-                Layout.preferredWidth: visible ? mediaWidget.implicitWidth + 18 : 0
-                visible: root.mediaActive && !root.compact
-
-                Media {
-                    id: mediaWidget
-                    anchors.centerIn: parent
-                    width: implicitWidth
-                    height: root.pillHeight
-                }
+                Layout.preferredHeight: 0
+                Layout.preferredWidth: 0
+                visible: false
             }
 
             // Pill: weather

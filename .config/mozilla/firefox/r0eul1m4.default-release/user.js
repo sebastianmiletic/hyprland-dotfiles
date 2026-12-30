@@ -35,3 +35,9 @@ user_pref("browser.sessionstore.max_tabs_undo", 5);
 user_pref("browser.sessionstore.max_windows_undo", 2);
 user_pref("browser.tabs.min_inactive_tabs_for_menu", 5);
 user_pref("dom.ipc.reuse_parent_app", false);
+
+// Keep Firefox off the Fedora start page on new windows / fresh sessions.
+user_pref("browser.startup.homepage", "about:newtab");
+user_pref("browser.startup.homepage_override_url", "");
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("browser.newtabpage.pinned", "[]");

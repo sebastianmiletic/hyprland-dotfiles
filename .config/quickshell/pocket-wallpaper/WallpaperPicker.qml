@@ -251,22 +251,6 @@ Scope {
                 function sideCardWidth(step) {
                     return iw * neighborScale * Math.pow(scaleDecay, Math.max(0, step - 1))
                 }
-                // How far a side card must slide toward the centre, behind the
-                // nearer cards, so each successive card peeks out by ~1/3 width.
-                function tuckFor(dist, cardWidth) {
-                    if (dist <= 0) return 0
-                    var outer = iw / 2.0
-                    for (var k = 1; k <= dist; k++) {
-                        outer += sideCardWidth(k) * peekFraction
-                    }
-                    var desiredCenter = outer - cardWidth / 2.0
-                    var slotCenter = heroSlotW / 2.0
-                    for (var j = 1; j < dist; j++) {
-                        slotCenter += sideCardWidth(j) + 4
-                    }
-                    slotCenter += (cardWidth + 4) / 2.0
-                    return slotCenter - desiredCenter
-                }
                 spacing: 0; clip: false; cacheBuffer: 4000
                 highlightRangeMode: ListView.StrictlyEnforceRange
                 preferredHighlightBegin: (width - heroSlotW) / 2
@@ -293,11 +277,13 @@ Scope {
                         : carousel.neighborScale * Math.pow(carousel.scaleDecay, Math.max(0, dist - 1))
                     readonly property real cardW: carousel.iw * scaleFactor
                     readonly property real cardH: carousel.ih * scaleFactor
-                    readonly property real tuck: carousel.tuckFor(dist, cardW)
-                    width: cardW + (isCurrent ? 6 : 4)
+                    // The current card owns the centre slot. Every side slot is only
+                    // as wide as the visible peek so four cards fit on each side.
+                    width: isCurrent ? carousel.heroSlotW : Math.max(1, carousel.sideCardWidth(dist) * carousel.peekFraction)
                     height: carousel.height
                     z: Math.round(100 - dist * 2)
-                    opacity: dist <= 5 ? 1 : Math.max(0.12, 1 - (dist - 5) * 0.18)
+                    visible: dist <= 4
+                    opacity: 1
 
                     Behavior on width {
                         enabled: carousel.animateChanges
@@ -308,7 +294,10 @@ Scope {
                         id: card
                         width: slot.cardW
                         height: slot.cardH
-                        x: (parent.width - width) / 2 + (slot.isCurrent ? 0 : (index > carousel.currentIndex ? -slot.tuck : slot.tuck))
+                        // Current card centred; right cards anchored to the slot's right
+                        // edge (extending left behind the center); left cards anchored left.
+                        x: slot.isCurrent ? (parent.width - width) / 2
+                            : (index > carousel.currentIndex ? parent.width - width : 0)
                         y: (parent.height - height) / 2
                         readonly property real cornerRadius: height * 0.058
 

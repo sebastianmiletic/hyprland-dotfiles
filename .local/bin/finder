@@ -579,10 +579,8 @@ class FinderWindow(Gtk.ApplicationWindow):
 
         self.back_btn = self.make_toolbtn("go-previous-symbolic", "Back", self.go_back)
         self.fwd_btn = self.make_toolbtn("go-next-symbolic", "Forward", self.go_forward)
-        self.up_btn = self.make_toolbtn("go-up-symbolic", "Enclosing folder", self.go_up)
         toolbar.append(self.back_btn)
         toolbar.append(self.fwd_btn)
-        toolbar.append(self.up_btn)
 
         self.title_label = Gtk.Label(label="Finder")
         self.title_label.add_css_class("title-label")
@@ -1331,7 +1329,6 @@ class FinderWindow(Gtk.ApplicationWindow):
             self.set_title(title)
         self.back_btn.set_sensitive(self.hist_index > 0)
         self.fwd_btn.set_sensitive(self.hist_index < len(self.history) - 1)
-        self.up_btn.set_sensitive((self.current_view == "dir") and (path != "/") and not self.active_tag)
         self.grid_btn.remove_css_class("selected")
         self.list_btn.remove_css_class("selected")
         (self.grid_btn if self.is_grid else self.list_btn).add_css_class("selected")

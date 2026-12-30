@@ -130,8 +130,9 @@ Item { // Bar content region
             }
 
             Media {
-                visible: root.useShortenedForm < 2
-                Layout.fillWidth: true
+                visible: false
+                Layout.fillWidth: false
+                Layout.preferredWidth: 0
             }
         }
 
