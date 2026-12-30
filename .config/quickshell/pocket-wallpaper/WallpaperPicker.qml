@@ -245,7 +245,28 @@ Scope {
                 property real heroSlotW: iw + 6
                 property real neighborScale: 0.94                // edges just a touch smaller
                 property real scaleDecay: 0.90                   // each step further a bit smaller
+                property real peekFraction: 1.0 / 3.0            // only ~1/3 of next cards visible
                 property bool animateChanges: false
+
+                function sideCardWidth(step) {
+                    return iw * neighborScale * Math.pow(scaleDecay, Math.max(0, step - 1))
+                }
+                // How far a side card must slide toward the centre, behind the
+                // nearer cards, so each successive card peeks out by ~1/3 width.
+                function tuckFor(dist, cardWidth) {
+                    if (dist <= 0) return 0
+                    var outer = iw / 2.0
+                    for (var k = 1; k <= dist; k++) {
+                        outer += sideCardWidth(k) * peekFraction
+                    }
+                    var desiredCenter = outer - cardWidth / 2.0
+                    var slotCenter = heroSlotW / 2.0
+                    for (var j = 1; j < dist; j++) {
+                        slotCenter += sideCardWidth(j) + 4
+                    }
+                    slotCenter += (cardWidth + 4) / 2.0
+                    return slotCenter - desiredCenter
+                }
                 spacing: 0; clip: false; cacheBuffer: 4000
                 highlightRangeMode: ListView.StrictlyEnforceRange
                 preferredHighlightBegin: (width - heroSlotW) / 2
@@ -272,6 +293,7 @@ Scope {
                         : carousel.neighborScale * Math.pow(carousel.scaleDecay, Math.max(0, dist - 1))
                     readonly property real cardW: carousel.iw * scaleFactor
                     readonly property real cardH: carousel.ih * scaleFactor
+                    readonly property real tuck: carousel.tuckFor(dist, cardW)
                     width: cardW + (isCurrent ? 6 : 4)
                     height: carousel.height
                     z: Math.round(100 - dist * 2)
@@ -284,11 +306,16 @@ Scope {
 
                     Item {
                         id: card
-                        anchors.centerIn: parent
                         width: slot.cardW
                         height: slot.cardH
+                        x: (parent.width - width) / 2 + (slot.isCurrent ? 0 : (index > carousel.currentIndex ? -slot.tuck : slot.tuck))
+                        y: (parent.height - height) / 2
                         readonly property real cornerRadius: height * 0.058
 
+                        Behavior on x {
+                            enabled: carousel.animateChanges
+                            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                        }
                         Behavior on width {
                             enabled: carousel.animateChanges
                             NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
