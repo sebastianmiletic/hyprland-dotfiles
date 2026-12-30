@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Run any OpenFOAM command with the v2512 environment loaded.
-source /home/seba/OpenFOAM/OpenFOAM-v2512/etc/bashrc >/dev/null 2>&1
+# Run any OpenFOAM 14 command with its environment loaded.
+export PATH="/usr/lib64/openmpi/bin:${PATH}"
+export LD_LIBRARY_PATH="/usr/lib64/openmpi/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+source /home/seba/OpenFOAM/openfoam14/etc/bashrc >/dev/null 2>&1
 if [ "$#" -eq 0 ]; then
     exec bash -i
 fi
