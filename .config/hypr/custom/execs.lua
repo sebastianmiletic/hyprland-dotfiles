@@ -80,3 +80,24 @@ end)
 hl.on("window.close", function(win)
     if geometry_classes[win.class] then save_geometry(win) end
 end)
+
+-- ===== Workspace swipe gap rule =====
+-- Keep a single empty workspace between occupied workspaces (gap of 1) so a
+-- horizontal swipe stops on it. Gaps of 2+ stay absent and are skipped to the
+-- next occupied workspace by Hyprland's built-in m+1/m-1 swipe.
+local workspace_gap_sync = HOME .. "/.config/hypr/custom/scripts/workspace-gap-sync.py"
+local function sync_workspace_gaps()
+    hl.exec_cmd(workspace_gap_sync)
+end
+hl.on("hyprland.start", function() sync_workspace_gaps() end)
+for _, ev in ipairs({
+    "window.open",
+    "window.close",
+    "window.destroy",
+    "window.move_to_workspace",
+    "workspace.created",
+    "workspace.removed",
+}) do
+    hl.on(ev, function() sync_workspace_gaps() end)
+end
+
