@@ -19,5 +19,8 @@
     "showDate": false,
     "showTray": false,
     "showWorkspaces": false,
-    "sideMargin": 16
+    "sideMargin": 16,
+    "windowRounding": 18,
+    "motionBlur": false,
+    "motionBlurSamples": 7
 }

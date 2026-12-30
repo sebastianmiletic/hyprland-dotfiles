@@ -241,8 +241,8 @@ Singleton {
         opts.showArch = true; opts.showWorkspaces = true;
         opts.showAppName = true; opts.showTray = true;
         opts.fontUI = "Adwaita Sans"; opts.clockSize = 17;
-        opts.windowRounding = 0;
-        opts.motionBlur = true; opts.motionBlurSamples = 7;
+        opts.windowRounding = 18;
+        opts.motionBlur = false; opts.motionBlurSamples = 7;
         root.applyEffects();   // this one does not notice by itself: it has to be pushed to Hyprland
         // favApps and language are NOT touched on purpose: "restore defaults"
         // is for the appearance, and neither the favourites nor the language
@@ -302,8 +302,8 @@ Singleton {
             // expressed with light and not with a border, and roundness belonged
             // to the shell. It is still the factory value; now it can also be
             // changed.
-            property int windowRounding: 0
-            property bool motionBlur: true
+            property int windowRounding: 18
+            property bool motionBlur: false
             property int motionBlurSamples: 7
 
             property string fontUI: "Adwaita Sans"
