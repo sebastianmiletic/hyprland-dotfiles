@@ -65,3 +65,14 @@ user_pref("browser.uiCustomization.state", "{\"placements\":{\"widget-overflow-f
 // Option/Alt key must not reveal the legacy top menu bar.
 user_pref("ui.key.menuAccessKey", 0);
 user_pref("ui.key.menuAccessKeyFocuses", false);
+
+// Never show the Picture-in-Picture / video pop-out toggle or feature.
+user_pref("media.videocontrols.picture-in-picture.enabled", false);
+user_pref("media.videocontrols.picture-in-picture.video-toggle.enabled", false);
+user_pref("media.videocontrols.picture-in-picture.video-toggle.always-show", false);
+user_pref("media.videocontrols.picture-in-picture.urlbar-button.enabled", false);
+user_pref("media.videocontrols.picture-in-picture.audio-toggle.enabled", false);
+user_pref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", false);
+user_pref("services.sync.prefs.sync.media.videocontrols.picture-in-picture.enabled", false);
+user_pref("services.sync.prefs.sync.media.videocontrols.picture-in-picture.video-toggle.enabled", false);
+user_pref("browser.chrome.toolbar_tips", false);

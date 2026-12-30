@@ -45,3 +45,12 @@ toolbarseparator { opacity: 0.35 !important; }
 #toolbar-menubar {
   display: none !important;
 }
+
+/* Hide all native Firefox hover tooltips (e.g. iframe titles like "Open Cloud video player"). */
+tooltip,
+#aHTMLTooltip,
+#remoteBrowserTooltip,
+#tabbrowser-tab-tooltip {
+  display: none !important;
+  visibility: collapse !important;
+}
