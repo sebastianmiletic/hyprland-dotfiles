@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ultra-light resource snapshot for the bar resources hover popup."""
+"""Lightweight resource snapshot for the bar resources hover popup."""
 import os, sys, time, json
 
 PAGE_KB = os.sysconf("SC_PAGE_SIZE") // 1024
@@ -22,6 +22,7 @@ GROUPS = {
     "hyprland": "hyprland",
     "codex": "codex",
 }
+
 
 def read_cmdline(pid):
     try:
@@ -49,6 +50,7 @@ def group_name(comm, cmd=""):
     if key == "kitty" or key.startswith("kitten"):
         return "kitty"
     return comm.strip()
+
 
 def read_proc(pid):
     try:
@@ -80,6 +82,7 @@ def read_proc(pid):
     except Exception:
         return None
 
+
 def snapshot():
     out = {}
     for entry in os.scandir("/proc"):
@@ -89,11 +92,35 @@ def snapshot():
         rec = read_proc(pid)
         if rec is None:
             continue
-        comm, ticks, rss_kb, cmd = rec
-        if rss_kb <= 0 and ticks == 0:
+        comm, ticks, mem_kb, cmd = rec
+        if mem_kb <= 0 and ticks == 0:
             continue
-        out[pid] = (comm, ticks, rss_kb, cmd)
+        out[pid] = (comm, ticks, mem_kb, cmd)
     return out
+
+
+def meminfo():
+    vals = {}
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 2 and parts[0].endswith(":"):
+                    vals[parts[0][:-1]] = int(parts[1])
+    except Exception:
+        pass
+    total = vals.get("MemTotal", 1)
+    avail = vals.get("MemAvailable", 0)
+    return {
+        "total_kb": total,
+        "available_kb": avail,
+        "used_kb": max(0, total - avail),
+        "free_kb": vals.get("MemFree", 0),
+        "cache_kb": vals.get("Cached", 0),
+        "shmem_kb": vals.get("Shmem", 0),
+        "slab_kb": vals.get("Slab", 0),
+    }
+
 
 def gpu_stats():
     gpu = {"percent": 0, "renderer": 0, "tiler": 0, "freq_mhz": 0,
@@ -130,6 +157,7 @@ def gpu_stats():
         pass
     return gpu
 
+
 def main():
     first = snapshot()
     t0 = time.monotonic()
@@ -138,7 +166,7 @@ def main():
     elapsed = max(0.05, time.monotonic() - t0)
     groups = {}
     me = os.getpid()
-    for pid, (comm, ticks2, rss_kb, cmd) in second.items():
+    for pid, (comm, ticks2, mem_kb, cmd) in second.items():
         if pid == me:
             continue
         old = first.get(pid)
@@ -148,15 +176,29 @@ def main():
         name = group_name(comm, cmd)
         g = groups.setdefault(name, {"name": name, "cpu": 0.0, "mem_kb": 0})
         g["cpu"] += cpu
-        g["mem_kb"] += rss_kb
+        g["mem_kb"] += mem_kb
     procs = list(groups.values())
-    top_cpu = sorted(procs, key=lambda p: (-p["cpu"], -p["mem_kb"]))[:3]
-    top_mem = sorted(procs, key=lambda p: (-p["mem_kb"], -p["cpu"]))[:3]
+    top_cpu = sorted(procs, key=lambda p: (-p["cpu"], -p["mem_kb"]))[:5]
+    top_mem = sorted(procs, key=lambda p: (-p["mem_kb"], -p["cpu"]))[:5]
+    mi = meminfo()
+    process_total = sum(p["mem_kb"] for p in procs)
+    top_mem_sum = sum(p["mem_kb"] for p in top_mem)
+    other_processes = max(0, process_total - top_mem_sum)
+    system_kb = max(0, mi["used_kb"] - process_total)
+    mem = dict(mi)
+    mem.update({
+        "process_total_kb": process_total,
+        "other_processes_kb": other_processes,
+        "system_kb": system_kb,
+    })
     print(json.dumps({
         "gpu": gpu_stats(),
         "top_cpu": top_cpu,
         "top_mem": top_mem,
+        "mem": mem,
+        "ncpu": NCPU,
     }, separators=(",", ":")))
+
 
 if __name__ == "__main__":
     main()

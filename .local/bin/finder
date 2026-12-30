@@ -8,6 +8,7 @@ import shutil
 import json
 import math
 import subprocess
+import zlib
 os.environ["GDK_WAYLAND_DISABLE"] = "ext_background_effect_manager_v1"
 import xml.etree.ElementTree as ET
 from urllib.parse import urlparse, unquote
@@ -28,6 +29,26 @@ TAG_COLORS = {
     "Blue": "#0a84ff",
     "Purple": "#bf5af2",
     "Gray": "#8e8e93",
+}
+
+FOLDER_ICON_DIR = os.path.join(HOME, ".local/share/finder/folder-icons")
+FOLDER_COLORS = ["aqua", "blue", "darkblue", "generic", "gray", "green", "orange", "pink", "red", "syft", "violet", "yellow"]
+FOLDER_COLOR_OVERRIDES = {
+    "Desktop": "orange",
+    "Documents": "blue",
+    "Downloads": "green",
+    "Pictures": "pink",
+    "Music": "red",
+    "Videos": "violet",
+    "Applications": "generic",
+    "Coding": "yellow",
+    "CodingRecovery": "darkblue",
+    "GoogleDrive": "aqua",
+    "Projects": "violet",
+    "Public": "generic",
+    "Templates": "white",
+    "Mac-Migration": "gray",
+    "Trash": "gray",
 }
 
 SPECIAL_FOLDER_GLYPHS = {
@@ -80,8 +101,9 @@ window, window.background, window.background.csd, window.solid-csd {
 .sidebar {
     background-color: rgba(3, 3, 4, 0.10);
     border-right: 1px solid rgba(255, 255, 255, 0.07);
-    min-width: 214px;
+    min-width: 242px;
 }
+.sidebar-row-label { font-size: 15px; font-weight: 500; }
 .sidebar-title {
     color: #8e8e93; font-size: 11px; font-weight: 700;
 }
@@ -90,10 +112,10 @@ window, window.background, window.background.csd, window.solid-csd {
 }
 .sidebar-header-row:hover { background-color: transparent; }
 .sidebar row {
-    border-radius: 7px; margin: 0px 8px; padding: 5px 10px;
-    color: #e6e6eb;
+    border-radius: 10px; margin: 2px 10px; padding: 0 12px;
+    min-height: 46px; color: #ececef;
 }
-.sidebar row:hover { background-color: rgba(255,255,255,0.07); }
+.sidebar row:hover { background-color: rgba(255,255,255,0.08); }
 .sidebar row:selected { background-color: rgba(255,255,255,0.17); color: #ffffff; }
 .sidebar image { color: #b8b8be; }
 .sidebar row:selected image { color: #ffffff; }
@@ -291,29 +313,45 @@ def make_color_dot(color, size=12):
     return da
 
 
+def folder_color_for(name):
+    if name in FOLDER_COLOR_OVERRIDES:
+        return FOLDER_COLOR_OVERRIDES[name]
+    return FOLDER_COLORS[zlib.crc32(str(name).encode("utf-8", "ignore")) % len(FOLDER_COLORS)]
+
+
 def make_folder_icon(entry, width=68, height=60, glyph_size=26):
+    color = folder_color_for(entry.get("name", ""))
+    path = os.path.join(FOLDER_ICON_DIR, color + ".png")
+    if os.path.exists(path):
+        pic = Gtk.Picture.new_for_filename(path)
+        pic.set_content_fit(Gtk.ContentFit.CONTAIN)
+        pic.set_can_shrink(True)
+        pic.set_size_request(width, height)
+        pic.set_halign(Gtk.Align.CENTER)
+        pic.set_valign(Gtk.Align.CENTER)
+        return pic
     icon = Gtk.DrawingArea()
     icon.set_content_width(width)
     icon.set_content_height(height)
     icon.set_halign(Gtk.Align.CENTER)
     icon.set_valign(Gtk.Align.CENTER)
     icon.set_draw_func(draw_folder)
-    glyph = SPECIAL_FOLDER_GLYPHS.get(entry["name"])
-    if glyph:
-        ov = Gtk.Overlay()
-        ov.set_size_request(width, height)
-        ov.set_halign(Gtk.Align.CENTER)
-        ov.set_valign(Gtk.Align.CENTER)
-        ov.set_child(icon)
-        img = Gtk.Image.new_from_icon_name(glyph)
-        img.set_pixel_size(glyph_size)
-        img.set_halign(Gtk.Align.CENTER)
-        img.set_valign(Gtk.Align.CENTER)
-        img.set_margin_top(max(2, int(height * 0.2)))
-        img.add_css_class("folder-glyph")
-        ov.add_overlay(img)
-        return ov
     return icon
+
+def make_app_icon(entry, size=56):
+    img = Gtk.Image()
+    info = entry.get("appinfo")
+    try:
+        ic = info.get_icon() if info is not None else None
+        if ic is not None:
+            img.set_from_gicon(ic)
+        else:
+            img.set_from_icon_name("application-x-executable")
+    except Exception:
+        img.set_from_icon_name("application-x-executable")
+    img.set_pixel_size(size)
+    img.add_css_class("file-icon")
+    return img
 
 
 def make_file_icon(entry):
@@ -414,7 +452,7 @@ class FinderWindow(Gtk.ApplicationWindow):
         sidebar_scroll = Gtk.ScrolledWindow()
         sidebar_scroll.add_css_class("sidebar-scroll")
         sidebar_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        sidebar_scroll.set_size_request(218, -1)
+        sidebar_scroll.set_size_request(242, -1)
         sidebar_scroll.add_css_class("sidebar")
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         sidebar_scroll.set_child(sidebar)
@@ -556,14 +594,16 @@ class FinderWindow(Gtk.ApplicationWindow):
 
     def add_sidebar_row(self, label, path, icon):
         row = Gtk.ListBoxRow()
-        box = Gtk.Box(spacing=9)
+        box = Gtk.Box(spacing=12)
         img = Gtk.Image.new_from_icon_name(icon)
-        img.set_pixel_size(16)
+        img.set_pixel_size(21)
         img.set_valign(Gtk.Align.CENTER)
         lab = Gtk.Label(label=label, xalign=0)
+        lab.add_css_class("sidebar-row-label")
         lab.set_hexpand(True)
         box.append(img)
         box.append(lab)
+        row.set_size_request(-1, 46)
         row.set_child(box)
         row.sidebar_path = path if "://" in path else os.path.normpath(path)
         row.sidebar_label = label
@@ -811,6 +851,37 @@ class FinderWindow(Gtk.ApplicationWindow):
             self.reload()
             self.update_chrome()
 
+    def read_applications(self, query=""):
+        apps = {}
+        for dirpath in ("/usr/share/applications", os.path.join(HOME, ".local", "share", "applications")):
+            try:
+                names = os.listdir(dirpath)
+            except OSError:
+                continue
+            for fn in names:
+                if not fn.endswith(".desktop"):
+                    continue
+                full = os.path.join(dirpath, fn)
+                try:
+                    info = Gio.DesktopAppInfo.new_from_filename(full)
+                    if info is None or not info.should_show():
+                        continue
+                    name = info.get_name() or fn[:-8]
+                    if query and query not in name.casefold():
+                        continue
+                    try:
+                        st = os.stat(full)
+                        mtime = st.st_mtime
+                    except OSError:
+                        mtime = 0
+                    apps[info.get_id() or fn] = {
+                        "name": name, "path": full, "dir": False, "size": 0, "mtime": mtime,
+                        "is_app": True, "appinfo": info,
+                    }
+                except Exception:
+                    continue
+        return sorted(apps.values(), key=lambda x: x["name"].casefold())
+
     def read_recents(self, query=""):
         out = []
         seen = set()
@@ -863,6 +934,8 @@ class FinderWindow(Gtk.ApplicationWindow):
                     continue
                 is_dir = stat.S_ISDIR(st.st_mode) or os.path.isdir(path)
                 out.append({"name": name, "path": path, "dir": is_dir, "size": st.st_size, "mtime": st.st_mtime})
+        elif self.current_path == "/usr/share/applications":
+            return self.read_applications(query)
         else:
             path = self.current_path
             try:
@@ -984,7 +1057,9 @@ class FinderWindow(Gtk.ApplicationWindow):
             child.add_css_class("grid-child")
             child.entry = entry
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            if entry["dir"]:
+            if entry.get("is_app"):
+                icon = make_app_icon(entry, 52)
+            elif entry["dir"]:
                 icon = make_folder_icon(entry)
             else:
                 icon = make_file_icon(entry)
@@ -1013,7 +1088,9 @@ class FinderWindow(Gtk.ApplicationWindow):
             row = Gtk.ListBoxRow()
             row.entry = entry
             box = Gtk.Box(spacing=10)
-            if entry["dir"]:
+            if entry.get("is_app"):
+                icon = make_app_icon(entry, 22)
+            elif entry["dir"]:
                 icon = make_folder_icon(entry, 26, 24, 13)
             else:
                 icon = make_file_icon(entry)
