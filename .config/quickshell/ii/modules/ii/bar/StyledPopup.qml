@@ -12,6 +12,10 @@ LazyLoader {
     property Item hoverTarget
     default property Item contentItem
     property real popupBackgroundMargin: 0
+    property color popupBackgroundColor: Appearance.m3colors.m3surfaceContainer
+    property color popupBorderColor: Appearance.colors.colLayer0Border
+    property real popupRadius: Appearance.rounding.small
+    property bool popupShadow: true
 
     active: hoverTarget && hoverTarget.containsMouse
 
@@ -54,8 +58,13 @@ LazyLoader {
         WlrLayershell.namespace: "quickshell:popup"
         WlrLayershell.layer: WlrLayer.Overlay
 
-        StyledRectangularShadow {
-            target: popupBackground
+        Loader {
+            active: root.popupShadow
+            anchors.fill: popupBackground
+            sourceComponent: StyledRectangularShadow {
+                target: popupBackground
+                anchors.fill: undefined
+            }
         }
 
         Rectangle {
@@ -70,12 +79,12 @@ LazyLoader {
             }
             implicitWidth: root.contentItem.implicitWidth + margin * 2
             implicitHeight: root.contentItem.implicitHeight + margin * 2
-            color: Appearance.m3colors.m3surfaceContainer
-            radius: Appearance.rounding.small
+            color: root.popupBackgroundColor
+            radius: root.popupRadius
             children: [root.contentItem]
 
-            border.width: 1
-            border.color: Appearance.colors.colLayer0Border
+            border.width: root.popupBorderColor.a > 0 ? 1 : 0
+            border.color: root.popupBorderColor
         }
     }
 }

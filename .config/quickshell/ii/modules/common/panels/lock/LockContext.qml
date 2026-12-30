@@ -22,6 +22,7 @@ Scope {
     property bool fingerprintsConfigured: false
     property var targetAction: LockContext.ActionEnum.Unlock
     property bool alsoInhibitIdle: false
+    property bool unlocking: false
 
     function resetTargetAction() {
         root.targetAction = LockContext.ActionEnum.Unlock;
@@ -36,6 +37,7 @@ Scope {
     }
 
     function reset() {
+        root.unlocking = false;
         root.resetTargetAction();
         root.clearText();
         root.unlockInProgress = false;

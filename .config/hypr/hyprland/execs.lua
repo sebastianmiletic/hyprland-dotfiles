@@ -12,8 +12,9 @@ hl.on("hyprland.start", function ()
     hl.exec_cmd("dbus-update-activation-environment --all")
     hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP") -- Some fix idk
 
-    -- Audio
-    hl.exec_cmd("easyeffects --hide-window --service-mode")
+    -- Audio (EasyEffects stays installed and launchable, but is not kept as a
+    -- background service to save ~100-200 MB RAM at idle)
+    -- hl.exec_cmd("easyeffects --hide-window --service-mode")
 
     -- Clipboard: history
     --hl.exec_cmd("wl-paste --watch cliphist store")

@@ -17,6 +17,17 @@ MouseArea {
     required property LockContext context
     property bool active: false
     property bool showInputField: active || context.currentText.length > 0
+    property bool entered: false
+
+    // Smooth lock/unlock transition (fade + gentle scale).
+    opacity: context.unlocking ? 0 : (entered ? 1 : 0)
+    scale: context.unlocking ? 1.012 : (entered ? 1 : 0.985)
+    Behavior on opacity {
+        NumberAnimation { duration: context.unlocking ? 200 : 280; easing.type: Easing.OutCubic }
+    }
+    Behavior on scale {
+        NumberAnimation { duration: context.unlocking ? 200 : 300; easing.type: Easing.OutCubic }
+    }
     readonly property bool requirePasswordToPower: Config.options.lock.security.requirePasswordToPower
 
     // Force focus on entry
@@ -57,6 +68,27 @@ MouseArea {
         forceFieldFocus();
         toolbarScale = 1;
         toolbarOpacity = 1;
+        root.entered = true;
+    }
+
+    // Dimmed current wallpaper backdrop so the lock screen is always opaque and
+    // cleanly covers the desktop without moving/switching workspaces.
+    Rectangle {
+        anchors.fill: parent
+        color: "#08080a"
+    }
+    Image {
+        anchors.fill: parent
+        source: Config.options.background.wallpaperPath ? ("file://" + Config.options.background.wallpaperPath) : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: false
+        smooth: true
+        opacity: 0.46
+    }
+    Rectangle {
+        anchors.fill: parent
+        color: Qt.rgba(0.02, 0.02, 0.03, 0.42)
     }
 
     // Large time display at CENTER — thick, bold, prominent
@@ -71,8 +103,12 @@ MouseArea {
         color: Appearance.colors.colOnLayer0
         font {
             pixelSize: 200
+            bold: true
             weight: Font.Black
-            family: "Space Grotesk"
+            family: "Google Sans Flex"
+            // StyledText normally forces wght=450 from Appearance; override the
+            // variable axes so the lock clock is genuinely Black (900) and thick.
+            variableAxes: ({ "wght": 900, "wdth": 100 })
         }
 
         Timer {
@@ -94,8 +130,10 @@ MouseArea {
         color: Appearance.colors.colOnLayer0
         font {
             pixelSize: 42
-            weight: Font.Black
-            family: "Space Grotesk"
+            bold: true
+            weight: Font.Bold
+            family: "Google Sans Flex"
+            variableAxes: ({ "wght": 750, "wdth": 100 })
         }
         opacity: 0.9
 
@@ -278,7 +316,7 @@ MouseArea {
         }
     }
 
-    // Left toolbar
+    // Left toolbar: music controls (round album art + previous / play-pause / next)
     Toolbar {
         id: leftIsland
         anchors {
@@ -289,52 +327,60 @@ MouseArea {
         }
         scale: root.toolbarScale
         opacity: root.toolbarOpacity
+        spacing: 2
 
-        // Username
-        IconAndTextPair {
-            Layout.leftMargin: 8
-            icon: "account_circle"
-            text: SystemInfo.username
-        }
+        Item {
+            Layout.leftMargin: 6
+            Layout.rightMargin: 2
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: 34
+            implicitHeight: 34
 
-        // Keyboard layout (Xkb)
-        Loader {
-            Layout.rightMargin: 8
-            Layout.fillHeight: true
-
-            active: true
-            visible: active
-
-            sourceComponent: Row {
-                spacing: 8
-
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: Appearance.colors.colLayer2
                 MaterialSymbol {
-                    id: keyboardIcon
-                    anchors.verticalCenter: parent.verticalCenter
-                    fill: 1
-                    text: "keyboard_alt"
-                    iconSize: Appearance.font.pixelSize.huge
+                    anchors.centerIn: parent
+                    text: "music_note"
+                    iconSize: 20
                     color: Appearance.colors.colOnSurfaceVariant
                 }
-                Loader {
-                    anchors.verticalCenter: parent.verticalCenter
-                    sourceComponent: StyledText {
-                        text: HyprlandXkb.currentLayoutCode
-                        color: Appearance.colors.colOnSurfaceVariant
-                        animateChange: true
+            }
+
+            Image {
+                id: lockArt
+                anchors.fill: parent
+                source: MprisController.activePlayer?.trackArtUrl ?? ""
+                visible: status === Image.Ready
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+                layer.enabled: true
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: lockArt.width
+                        height: lockArt.height
+                        radius: width / 2
                     }
                 }
             }
         }
 
-        // Keyboard layout (Fcitx)
-        Bar.SysTray {
-            Layout.rightMargin: 10
-            Layout.alignment: Qt.AlignVCenter
-            showSeparator: false
-            showOverflowMenu: false
-            pinnedItems: SystemTray.items.values.filter(i => i.id == "Fcitx")
-            visible: pinnedItems.length > 0
+        LockMusicButton {
+            text: "skip_previous"
+            enabled: MprisController.canGoPrevious
+            onClicked: MprisController.previous()
+        }
+        LockMusicButton {
+            text: MprisController.isPlaying ? "pause" : "play_arrow"
+            enabled: MprisController.activePlayer !== null && MprisController.canTogglePlaying
+            onClicked: MprisController.togglePlaying()
+        }
+        LockMusicButton {
+            text: "skip_next"
+            enabled: MprisController.canGoNext
+            onClicked: MprisController.next()
         }
     }
 
@@ -375,6 +421,23 @@ MouseArea {
             text: "restart_alt"
             targetAction: LockContext.ActionEnum.Reboot
         }
+    }
+
+    component LockMusicButton: IconToolbarButton {
+        implicitWidth: 32
+        implicitHeight: 32
+        Layout.preferredWidth: 32
+        Layout.preferredHeight: 32
+        Layout.fillHeight: false
+        Layout.alignment: Qt.AlignVCenter
+        Layout.rightMargin: 0
+        colBackground: ColorUtils.transparentize(Appearance.colors.colLayer2, 1)
+        colBackgroundHover: Appearance.colors.colLayer2Hover
+        colRipple: Appearance.colors.colLayer2Active
+        colBackgroundToggled: Appearance.colors.colSecondaryContainer
+        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
+        colRippleToggled: Appearance.colors.colSecondaryContainerActive
+        colText: enabled ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colSubtext
     }
 
     component PasswordGuardedIconToolbarButton: IconToolbarButton {

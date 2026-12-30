@@ -58,21 +58,42 @@ Scope { // Scope
         else root.pin = !root.pin;
     }
 
-    Component.onCompleted: {
-        root.sidebarContent = contentComponent.createObject(null, {
-            "scopeRoot": root,
-        });
-        sidebarLoader.item.contentParent.children = [root.sidebarContent];
+    // Create the heavy sidebar content (AI / anime / translator) on demand and
+    // release it when closed so it does not sit in RAM at idle.
+    function ensureContent() {
+        if (!root.sidebarContent) {
+            root.sidebarContent = contentComponent.createObject(null, {
+                "scopeRoot": root,
+            });
+        }
+        if (!root.detach && sidebarLoader.item && root.sidebarContent.parent !== sidebarLoader.item.contentParent) {
+            root.sidebarContent.parent = null;
+            sidebarLoader.item.contentParent.children = [root.sidebarContent];
+        }
+    }
+
+    Connections {
+        target: GlobalStates
+        function onSidebarLeftOpenChanged() {
+            if (GlobalStates.sidebarLeftOpen) {
+                root.ensureContent();
+            } else if (!root.pin && !root.detach && root.sidebarContent) {
+                root.sidebarContent.destroy();
+                root.sidebarContent = null;
+            }
+        }
     }
 
     onDetachChanged: {
         if (root.detach) {
+            root.ensureContent();
             GlobalFocusGrab.removeDismissable(sidebarLoader.item) // Remove sidebar from the focus grab system
             sidebarContent.parent = null; // Detach content from sidebar
             sidebarLoader.active = false; // Unload sidebar
             detachedSidebarLoader.active = true; // Load detached window
             detachedSidebarLoader.item.contentParent.children = [sidebarContent];
         } else {
+            root.ensureContent();
             sidebarContent.parent = null; // Detach content from window
             detachedSidebarLoader.active = false; // Unload detached window
             sidebarLoader.active = true; // Load sidebar

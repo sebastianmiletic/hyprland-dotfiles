@@ -1,0 +1,42 @@
+/* Monochrome dark glass styling for Firefox (macOS-like translucent chrome) */
+@namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+:root {
+  background-color: transparent !important;
+}
+#main-window, #browser, #appcontent {
+  background-color: transparent !important;
+}
+#navigator-toolbox {
+  background-color: rgba(12, 12, 14, 0.78) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+#TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar {
+  background-color: transparent !important;
+  color: #f2f2f2 !important;
+}
+#TabsToolbar {
+  min-height: 36px !important;
+}
+.tab-background {
+  background-color: rgba(255, 255, 255, 0.055) !important;
+  border-radius: 9px !important;
+  margin-block: 5px !important;
+  box-shadow: none !important;
+}
+.tab-background[selected="true"] {
+  background-color: rgba(255, 255, 255, 0.17) !important;
+}
+.tab-label { color: #e8e8ea !important; }
+#urlbar-background, #searchbar {
+  background-color: rgba(255, 255, 255, 0.075) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+#urlbar:focus-within > #urlbar-background {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+#PersonalToolbar { padding-bottom: 4px !important; }
+#sidebar-box, #sidebar-header, #sidebar { background-color: rgba(16, 16, 18, 0.82) !important; }
+toolbarseparator { opacity: 0.35 !important; }

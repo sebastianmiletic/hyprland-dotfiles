@@ -15,14 +15,16 @@ Scope {
     id: overviewScope
     property bool dontAutoCancelSearch: false
 
+    WorkspaceOverview {}
+
     PanelWindow {
         id: panelWindow
         property string searchingText: ""
         readonly property HyprlandMonitor monitor: Hyprland.monitorFor(panelWindow.screen)
         property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
-        // Keep the layer alive so the QML close animation can finish. Its input
-        // region is removed immediately when the overview closes.
-        visible: true
+        // Only map the full-screen overlay while the overview is open so it
+        // does not hold a full-monitor wl_surface/buffer at idle.
+        visible: GlobalStates.overviewOpen
 
         WlrLayershell.namespace: "quickshell:overview"
         WlrLayershell.layer: WlrLayer.Top
@@ -52,6 +54,7 @@ Scope {
                     if (!overviewScope.dontAutoCancelSearch) {
                         searchWidget.cancelSearch();
                     }
+                    GlobalStates.workspaceOverviewOpen = false;
                     GlobalFocusGrab.addDismissable(panelWindow);
                 }
             }

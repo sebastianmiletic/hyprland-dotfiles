@@ -7,6 +7,7 @@ MouseArea {
     id: root
     property bool borderless: Config.options.bar.borderless
     property bool alwaysShowAllResources: false
+    property real resourceHeightOverride: 0
     implicitWidth: rowLayout.implicitWidth + rowLayout.anchors.leftMargin + rowLayout.anchors.rightMargin
     implicitHeight: Appearance.sizes.barHeight
     hoverEnabled: !Config.options.bar.tooltips.clickToShow
@@ -20,12 +21,14 @@ MouseArea {
         anchors.rightMargin: 4
 
         Resource {
+            barHeightOverride: root.resourceHeightOverride
             iconName: "memory"
             percentage: ResourceUsage.memoryUsedPercentage
             warningThreshold: Config.options.bar.resources.memoryWarningThreshold
         }
 
         Resource {
+            barHeightOverride: root.resourceHeightOverride
             iconName: "swap_horiz"
             percentage: ResourceUsage.swapUsedPercentage
             shown: (Config.options.bar.resources.alwaysShowSwap && percentage > 0) || 
@@ -36,6 +39,7 @@ MouseArea {
         }
 
         Resource {
+            barHeightOverride: root.resourceHeightOverride
             iconName: "planner_review"
             percentage: ResourceUsage.cpuUsage
             shown: Config.options.bar.resources.alwaysShowCpu || 

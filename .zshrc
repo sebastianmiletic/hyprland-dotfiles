@@ -41,7 +41,7 @@ SAVEHIST=10000
 setopt appendhistory
 
 # opencode
-export PATH=/home/hypr/.opencode/bin:$PATH
+export PATH=/home/seba/.opencode/bin:$PATH
 export XCURSOR_THEME=Adwaita
 export XCURSOR_SIZE=24
 export HYPRCURSOR_THEME=Adwaita

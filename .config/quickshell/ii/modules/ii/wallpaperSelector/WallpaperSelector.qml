@@ -15,14 +15,20 @@ Scope {
 
     Loader {
         id: wallpaperSelectorLoader
-        // Keep the gallery and its image delegates alive so previews are
-        // decoded before the first Super+W press.
-        active: true
+        // Load the old built-in wallpaper gallery only on demand. The
+        // pocket-dots picker is the desktop wallpaper manager now, so keeping
+        // all 186 preview delegates alive was wasting hundreds of MB and CPU.
+        active: GlobalStates.wallpaperSelectorOpen
 
         sourceComponent: PanelWindow {
             id: panelWindow
             readonly property HyprlandMonitor monitor: Hyprland.monitorFor(panelWindow.screen)
             property bool monitorIsFocused: (Hyprland.focusedMonitor?.id == monitor?.id)
+
+            Component.onCompleted: {
+                if (GlobalStates.wallpaperSelectorOpen)
+                    GlobalFocusGrab.addDismissable(panelWindow);
+            }
 
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "quickshell:wallpaperSelector"

@@ -34,6 +34,57 @@ Singleton {
     property real timeToEmpty: UPower.displayDevice.timeToEmpty
     property real timeToFull: UPower.displayDevice.timeToFull
 
+    // Live estimate from the battery's own energy_now / power_now telemetry.
+    // Because power_now is measured battery draw, this reacts immediately to
+    // brightness changes, Power Saver / Balanced / Performance profiles, and
+    // GPU/CPU load. Fallback to UPower values if sysfs is unavailable.
+    property real livePowerW: Math.abs(energyRate)
+    property real estimatedTimeToEmpty: timeToEmpty
+    property real estimatedTimeToFull: timeToFull
+    property bool liveBatteryValid: false
+
+    Timer {
+        interval: 2000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: if (!batterySysfsProc.running) batterySysfsProc.running = true
+    }
+
+    Process {
+        id: batterySysfsProc
+        command: ["bash", "-c", "for f in energy_now energy_full power_now status; do cat /sys/class/power_supply/macsmc-battery/$f 2>/dev/null || echo 0; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n");
+                if (lines.length < 4) return;
+                const energyWh = Number(lines[0]) / 1e6;
+                const fullWh = Number(lines[1]) / 1e6;
+                const powerW = Math.abs(Number(lines[2])) / 1e6;
+                const status = lines[3].trim();
+                if (!Number.isFinite(energyWh) || !Number.isFinite(fullWh) || !Number.isFinite(powerW) || powerW <= 0.05) {
+                    root.liveBatteryValid = false;
+                    root.livePowerW = Math.abs(root.energyRate);
+                    root.estimatedTimeToEmpty = root.timeToEmpty;
+                    root.estimatedTimeToFull = root.timeToFull;
+                    return;
+                }
+                root.liveBatteryValid = true;
+                root.livePowerW = powerW;
+                if (status === "Discharging") {
+                    root.estimatedTimeToEmpty = Math.max(0, energyWh / powerW * 3600);
+                    root.estimatedTimeToFull = root.timeToFull;
+                } else if (status === "Charging") {
+                    root.estimatedTimeToFull = Math.max(0, (fullWh - energyWh) / powerW * 3600);
+                    root.estimatedTimeToEmpty = root.timeToEmpty;
+                } else if (status === "Full") {
+                    root.estimatedTimeToEmpty = 0;
+                    root.estimatedTimeToFull = 0;
+                }
+            }
+        }
+    }
+
     function setPowerSaver(enabled, automatic = false) {
         PowerProfiles.profile = enabled ? PowerProfile.PowerSaver : PowerProfile.Balanced;
         root.automaticPowerSaverEngaged = enabled && automatic;

@@ -1,92 +1,255 @@
-import qs.modules.common
-import qs.modules.common.widgets
-import qs.services
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.modules.common
+import qs.modules.common.functions
+import qs.modules.common.widgets
+import qs.services
 
 StyledPopup {
     id: root
 
-    // Helper function to format KB to GB
-    function formatKB(kb) {
-        return (kb / (1024 * 1024)).toFixed(1) + " GB";
+    // Match the bar's transparent glass pills: no border, no shadow, blur behind.
+    popupBackgroundColor: Qt.rgba(0.03, 0.03, 0.04, 0.30)
+    popupBorderColor: "transparent"
+    popupShadow: false
+    popupRadius: 24
+
+    readonly property real cardWidth: 356
+    property var stats: ({
+        "gpu": { "percent": 0, "renderer": 0, "tiler": 0, "freq_mhz": 0, "used_kb": 0, "total_kb": 0 },
+        "top_cpu": [],
+        "top_mem": []
+    })
+    readonly property bool popupActive: root.hoverTarget ? root.hoverTarget.containsMouse : false
+
+    function memText(kb) {
+        const n = Number(kb) || 0;
+        if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " GB";
+        if (n >= 1024) return Math.max(1, Math.round(n / 1024)) + " MB";
+        return Math.round(n) + " KB";
+    }
+    function cpuText(v) {
+        const n = Number(v) || 0;
+        if (n < 0.05) return "<0.1%";
+        if (n < 10) return n.toFixed(1) + "%";
+        return Math.round(n) + "%";
+    }
+    function memPct(kb) {
+        const total = ResourceUsage.memoryTotal || 1;
+        return Math.max(0, Math.min(100, Math.round((Number(kb) / total) * 100))) + "%";
+    }
+    function iconFor(name) {
+        switch (String(name || "").toLowerCase()) {
+            case "firefox": return "local_fire_department";
+            case "opencode": return "code";
+            case "hyprland": return "desktop_windows";
+            case "quickshell": return "widgets";
+            case "kitty": return "terminal";
+            case "blender": return "view_in_ar";
+            case "steam": return "sports_esports";
+            default: return "terminal";
+        }
     }
 
-    Row {
-        anchors.centerIn: parent
-        spacing: 12
+    Item {
+        id: content
+        implicitWidth: root.cardWidth
+        implicitHeight: columnLayout.implicitHeight
 
-        Column {
-            anchors.top: parent.top
-            spacing: 8
-
-            StyledPopupHeaderRow {
-                icon: "memory"
-                label: "RAM"
-            }
-            Column {
-                spacing: 4
-                StyledPopupValueRow {
-                    icon: "clock_loader_60"
-                    label: Translation.tr("Used:")
-                    value: root.formatKB(ResourceUsage.memoryUsed)
-                }
-                StyledPopupValueRow {
-                    icon: "check_circle"
-                    label: Translation.tr("Free:")
-                    value: root.formatKB(ResourceUsage.memoryFree)
-                }
-                StyledPopupValueRow {
-                    icon: "empty_dashboard"
-                    label: Translation.tr("Total:")
-                    value: root.formatKB(ResourceUsage.memoryTotal)
+        Process {
+            id: statsProc
+            command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/ii/scripts/resources/popup-stats.py"]
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    try {
+                        const parsed = JSON.parse(text.trim());
+                        if (parsed && parsed.gpu) root.stats = parsed;
+                    } catch (e) {}
                 }
             }
         }
 
-        Column {
-            visible: ResourceUsage.swapTotal > 0
-            anchors.top: parent.top
-            spacing: 8
+        Timer {
+            interval: 1800
+            repeat: true
+            running: root.popupActive
+            triggeredOnStart: true
+            onTriggered: if (!statsProc.running) statsProc.running = true
+        }
 
-            StyledPopupHeaderRow {
-                icon: "swap_horiz"
-                label: "Swap"
+        component Metric: ColumnLayout {
+            id: metric
+            property string icon: ""
+            property string label: ""
+            property string value: ""
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 1
+
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignHCenter
+                text: metric.icon
+                iconSize: 16
+                color: Appearance.colors.colSubtext
             }
-            Column {
-                spacing: 4
-                StyledPopupValueRow {
-                    icon: "clock_loader_60"
-                    label: Translation.tr("Used:")
-                    value: root.formatKB(ResourceUsage.swapUsed)
-                }
-                StyledPopupValueRow {
-                    icon: "check_circle"
-                    label: Translation.tr("Free:")
-                    value: root.formatKB(ResourceUsage.swapFree)
-                }
-                StyledPopupValueRow {
-                    icon: "empty_dashboard"
-                    label: Translation.tr("Total:")
-                    value: root.formatKB(ResourceUsage.swapTotal)
-                }
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                text: metric.value
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                font.variableAxes: ({ "wght": 650, "wdth": 100 })
+                color: Appearance.colors.colOnLayer0
+            }
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                text: metric.label
+                font.pixelSize: 9
+                font.weight: Font.DemiBold
+                font.variableAxes: ({ "wght": 600, "wdth": 100 })
+                color: Appearance.colors.colSubtext
             }
         }
 
-        Column {
-            anchors.top: parent.top
+        component Separator: Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            color: Appearance.colors.colOutlineVariant
+            opacity: 0.28
+        }
+
+        component SectionTitle: RowLayout {
+            property string icon: ""
+            property string label: ""
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 5
+            MaterialSymbol {
+                text: parent.icon
+                iconSize: 13
+                color: Appearance.colors.colSubtext
+            }
+            StyledText {
+                text: parent.label
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+                font.variableAxes: ({ "wght": 700, "wdth": 100 })
+                color: Appearance.colors.colSubtext
+            }
+        }
+
+        component ProcRow: RowLayout {
+            id: row
+            property string procName: ""
+            property string value: ""
+            property string meta: ""
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
             spacing: 8
 
-            StyledPopupHeaderRow {
-                icon: "planner_review"
-                label: "CPU"
+            Rectangle {
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                Layout.alignment: Qt.AlignVCenter
+                radius: 11
+                color: ColorUtils.transparentize(Appearance.colors.colLayer2, 0.45)
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: root.iconFor(row.procName)
+                    iconSize: 13
+                    color: Appearance.colors.colSubtext
+                }
             }
-            Column {
-                spacing: 4
-                StyledPopupValueRow {
-                    icon: "bolt"
-                    label: Translation.tr("Load:")
-                    value: `${Math.round(ResourceUsage.cpuUsage * 100)}%`
+            StyledText {
+                Layout.fillWidth: true
+                text: row.procName
+                elide: Text.ElideRight
+                font.pixelSize: 12
+                color: Appearance.colors.colOnLayer0
+            }
+            StyledText {
+                text: row.value
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                font.variableAxes: ({ "wght": 600, "wdth": 100 })
+                color: Appearance.colors.colOnLayer0
+            }
+            StyledText {
+                Layout.preferredWidth: 62
+                horizontalAlignment: Text.AlignRight
+                text: row.meta
+                font.pixelSize: 10
+                color: Appearance.colors.colSubtext
+            }
+        }
+
+        ColumnLayout {
+            id: columnLayout
+            width: root.cardWidth
+            spacing: 8
+
+            // Four centered transparent metrics
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 2
+                Layout.leftMargin: 6
+                Layout.rightMargin: 6
+                spacing: 28
+
+                Metric { icon: "speed"; label: "CPU"; value: Math.round(ResourceUsage.cpuUsage * 100) + "%" }
+                Metric { icon: "memory"; label: "RAM"; value: Math.round(ResourceUsage.memoryUsedPercentage * 100) + "%" }
+                Metric { icon: "swap_horiz"; label: "SWAP"; value: Math.round(ResourceUsage.swapUsedPercentage * 100) + "%" }
+                Metric { icon: "developer_board"; label: "GPU"; value: (root.stats.gpu?.percent ?? 0) + "%" }
+            }
+
+            Separator {}
+
+            // Centered GPU detail line
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignHCenter
+                Layout.leftMargin: 8
+                Layout.rightMargin: 8
+                spacing: 5
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: "developer_board"
+                    iconSize: 13
+                    color: Appearance.colors.colSubtext
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    font.pixelSize: 10
+                    color: Appearance.colors.colSubtext
+                    text: `GPU ${root.stats.gpu?.percent ?? 0}%  ·  renderer ${root.stats.gpu?.renderer ?? 0}%  ·  tiler ${root.stats.gpu?.tiler ?? 0}%  ·  ${root.stats.gpu?.freq_mhz ?? 0} MHz  ·  ${root.memText(root.stats.gpu?.used_kb ?? 0)} / ${root.memText(root.stats.gpu?.total_kb ?? 0)}`
+                }
+            }
+
+            Separator {}
+
+            SectionTitle { icon: "speed"; label: "TOP CPU" }
+            Repeater {
+                model: root.stats.top_cpu || []
+                delegate: ProcRow {
+                    procName: modelData.name
+                    value: root.cpuText(modelData.cpu)
+                    meta: root.memText(modelData.mem_kb)
+                }
+            }
+
+            Separator {}
+
+            SectionTitle { icon: "memory"; label: "TOP RAM" }
+            Repeater {
+                model: root.stats.top_mem || []
+                delegate: ProcRow {
+                    procName: modelData.name
+                    value: root.memPct(modelData.mem_kb)
+                    meta: root.memText(modelData.mem_kb)
                 }
             }
         }

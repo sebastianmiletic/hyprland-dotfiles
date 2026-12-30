@@ -30,6 +30,7 @@ Scope {
             component: PanelWindow { // Bar window
                 id: barRoot
                 screen: barLoader.modelData
+                readonly property bool isNotchScreen: String(barLoader.modelData.name) === "eDP-1"
 
                 Timer {
                     id: showBarTimer
@@ -53,10 +54,11 @@ Scope {
                 property bool superShow: false
                 property bool mustShow: hoverRegion.containsMouse || superShow
                 exclusionMode: ExclusionMode.Ignore
-                exclusiveZone: (Config?.options.bar.autoHide.enable && (!mustShow || !Config?.options.bar.autoHide.pushWindows)) ? 0 :
-                    Appearance.sizes.baseBarHeight + (Config.options.bar.cornerStyle === 1 ? Appearance.sizes.hyprlandGapsOut : 0)
+                exclusiveZone: isNotchScreen ? (Appearance.sizes.baseBarHeight + 12) :
+                    ((Config?.options.bar.autoHide.enable && (!mustShow || !Config?.options.bar.autoHide.pushWindows)) ? 0 :
+                    Appearance.sizes.baseBarHeight + (Config.options.bar.cornerStyle === 1 ? Appearance.sizes.hyprlandGapsOut : 0))
                 WlrLayershell.namespace: "quickshell:bar"
-                implicitHeight: Appearance.sizes.barHeight + Appearance.rounding.screenRounding
+                implicitHeight: isNotchScreen ? (Appearance.sizes.baseBarHeight + 12) : Appearance.sizes.barHeight + Appearance.rounding.screenRounding
                 mask: Region {
                     item: hoverMaskRegion
                 }
@@ -104,7 +106,7 @@ Scope {
                     BarContent {
                         id: barContent
                         
-                        implicitHeight: Appearance.sizes.barHeight
+                        implicitHeight: barRoot.isNotchScreen ? (Appearance.sizes.baseBarHeight + 12) : Appearance.sizes.barHeight
                         anchors {
                             right: parent.right
                             left: parent.left

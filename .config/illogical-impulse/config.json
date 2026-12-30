@@ -19,7 +19,7 @@
   },
   "appearance": {
     "extraBackgroundTint": true,
-    "fakeScreenRounding": 1,
+    "fakeScreenRounding": 0,
     "fonts": {
       "expressive": "Space Grotesk",
       "iconNerd": "JetBrains Mono NF",
@@ -31,7 +31,7 @@
     },
     "palette": {
       "accentColor": "",
-      "type": "auto"
+      "type": "scheme-monochrome"
     },
     "transparency": {
       "automatic": true,
@@ -41,7 +41,7 @@
     },
     "wallpaperTheming": {
       "enableAppsAndShell": true,
-      "enableQtApps": true,
+      "enableQtApps": false,
       "enableTerminal": true,
       "terminalGenerationProps": {
         "forceDarkMode": false,
@@ -80,7 +80,7 @@
       "workspaceZoom": 1.07
     },
     "thumbnailPath": "",
-    "wallpaperPath": "/home/hypr/Pictures/wallpapers/Ajay-waterfall city.jpg",
+    "wallpaperPath": "/home/seba/Pictures/wallpapers/catpuccin.jpg",
     "widgets": {
       "clock": {
         "cookie": {
@@ -174,15 +174,15 @@
     "verbose": true,
     "vertical": false,
     "weather": {
-      "city": "",
+      "city": "Sydney",
       "enable": true,
-      "enableGPS": true,
-      "fetchInterval": 10,
+      "enableGPS": false,
+      "fetchInterval": 30,
       "useUSCS": false
     },
     "workspaces": {
       "alwaysShowNumbers": false,
-      "monochromeIcons": false,
+      "monochromeIcons": true,
       "numberMap": [],
       "showAppIcons": true,
       "showNumberDelay": 300,
@@ -266,7 +266,7 @@
     },
     "night": {
       "automatic": false,
-      "colorTemperature": 3682,
+      "colorTemperature": 2484,
       "from": "19:00",
       "to": "06:30"
     }
@@ -356,11 +356,11 @@
     }
   },
   "resources": {
-    "historyLength": 60,
-    "updateInterval": 3000
+    "historyLength": 30,
+    "updateInterval": 5000
   },
   "screenRecord": {
-    "savePath": "/home/hypr/Videos"
+    "savePath": "/home/seba/Videos"
   },
   "screenSnip": {
     "savePath": ""
@@ -411,7 +411,7 @@
       "valueScroll": true,
       "visualize": false
     },
-    "keepRightSidebarLoaded": true,
+    "keepRightSidebarLoaded": false,
     "quickSliders": {
       "enable": false,
       "showBrightness": true,
@@ -476,8 +476,8 @@
   },
   "updates": {
     "adviseUpdateThreshold": 75,
-    "checkInterval": 120,
-    "enableCheck": true,
+    "checkInterval": 720,
+    "enableCheck": false,
     "stronglyAdviseUpdateThreshold": 200
   },
   "waffles": {

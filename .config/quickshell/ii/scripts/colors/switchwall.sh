@@ -61,6 +61,7 @@ post_process() {
 
 check_and_prompt_upscale() {
     local img="$1"
+    [ -z "${WALLPAPER_SKIP_UPSCALE_PROMPT:-}" ] || return 0
     min_width_desired="$(hyprctl monitors -j | jq '([.[].width] | max)' | xargs)" # max monitor width
     min_height_desired="$(hyprctl monitors -j | jq '([.[].height] | max)' | xargs)" # max monitor height
 
@@ -74,10 +75,10 @@ check_and_prompt_upscale() {
             img_height=$(identify -format "%h" "$img" 2>/dev/null)
         fi
         if [[ "$img_width" -lt "$min_width_desired" || "$img_height" -lt "$min_height_desired" ]]; then
-            action=$(notify-send "Upscale?" \
+            action=$(timeout 15 notify-send "Upscale?" \
                 "Image resolution (${img_width}x${img_height}) is lower than screen resolution (${min_width_desired}x${min_height_desired})" \
                 -A "open_upscayl=Open Upscayl"\
-                -a "Wallpaper switcher")
+                -a "Wallpaper switcher" 2>/dev/null || true)
             if [[ "$action" == "open_upscayl" ]]; then
                 if command -v upscayl &>/dev/null; then
                     nohup upscayl > /dev/null 2>&1 &
@@ -152,6 +153,26 @@ set_thumbnail_path() {
     local path="$1"
     if [ -f "$SHELL_CONFIG_FILE" ]; then
         jq --arg path "$path" '.background.thumbnailPath = $path' "$SHELL_CONFIG_FILE" > "$SHELL_CONFIG_FILE.tmp" && mv "$SHELL_CONFIG_FILE.tmp" "$SHELL_CONFIG_FILE"
+    fi
+}
+
+# Pocket-dots wallpaper transition (WallpaperFx.qml in this shell). Must be
+# called BEFORE set_wallpaper_path so the overlay can start on the old image.
+start_wallpaper_fx() {
+    local new_path="$1"
+    [ -z "${WALLPAPER_FX_DISABLE:-}" ] || [ -x "$HOME/.local/bin/wallfx" ] || return 0
+    local old_path
+    old_path="$(jq -r '.background.wallpaperPath // empty' "$SHELL_CONFIG_FILE" 2>/dev/null || true)"
+    [ -n "$old_path" ] && [ -f "$old_path" ] && [ -f "$new_path" ] || return 0
+    [ "$(realpath -- "$old_path" 2>/dev/null)" != "$(realpath -- "$new_path" 2>/dev/null)" ] || return 0
+    local election kind map line
+    election="$("$HOME/.local/bin/wallfx" elige "$new_path" 2>/dev/null)" || return 0
+    read -r kind map line <<<"$election"
+    [ -n "$kind" ] && [ -n "$map" ] || return 0
+    if qs -c ii ipc call wallfx play "$old_path" "$new_path" "$kind" "$map" "${line:-$map}" >/dev/null 2>&1; then
+        # Give the Quickshell overlay time to decode the old/new textures
+        # (~130 ms) before the background underneath switches.
+        sleep 0.35
     fi
 }
 
@@ -253,6 +274,9 @@ switch() {
         else
             matugen_args+=(image "$imgpath")
             generate_colors_material_args=(--path "$imgpath")
+            # Start the pocket-dots wallpaper transition overlay before the
+            # background underneath switches to the new image.
+            start_wallpaper_fx "$imgpath"
             # Update wallpaper path in config
             set_wallpaper_path "$imgpath"
             remove_restore

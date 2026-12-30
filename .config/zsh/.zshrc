@@ -40,11 +40,8 @@
 # unset -f command_not_found_handler # Uncomment to prevent searching for commands not found in package manager
 
 
-# Kitty startup: purple Arch logo + system stats
-if [[ -n "$KITTY_WINDOW_ID" ]]; then
-  python3 "$HOME/.config/fastfetch/launch-purple-arch.py"
-  echo
-fi
+# Terminal startup ASCII art / fastfetch intentionally disabled.
+# (Previously printed the purple Arch logo + system stats on every kitty window.)
 
 
-export PATH=/home/hypr/.opencode/bin:$PATH
+export PATH=/home/seba/.opencode/bin:$PATH

@@ -63,6 +63,7 @@ RowLayout {
         Layout.topMargin: 4
         Layout.bottomMargin: 4
         implicitHeight: 52
+        colBackground: Qt.rgba(1, 1, 1, 0.055)
         focus: GlobalStates.overviewOpen
         font.pixelSize: Appearance.font.pixelSize.normal
         placeholderText: LauncherSearch.aiConversationActive

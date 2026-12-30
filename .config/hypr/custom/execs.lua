@@ -1,18 +1,22 @@
 -- Cursor, touchpad, automount, and device startup fixes
 hl.on("hyprland.start", function ()
-    -- Keep the settings UI loaded but hidden so Super+I appears instantly.
-    hl.exec_cmd("II_SETTINGS_PRELOAD=1 qs -p ~/.config/quickshell/ii/settings.qml -d &")
+    -- Signal readiness and export WAYLAND_DISPLAY / HYPRLAND_INSTANCE_SIGNATURE
+    -- to systemd and D-Bus when launched via the "Hyprland (UWSM)" SDDM entry.
+    hl.exec_cmd("uwsm finalize")
+
+    -- Settings UI is started on demand (toggle-settings.sh) to save ~300 MB RAM.
+    -- hl.exec_cmd("II_SETTINGS_PRELOAD=1 qs -p ~/.config/quickshell/ii/settings.qml -d &")
 
     -- Force software cursor (nuclear fix for invisible cursor)
     hl.exec_cmd("hyprctl keyword cursor:no_hardware_cursors true")
 
-    -- Reset cursor theme and size
-    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
-    hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic' 2>/dev/null || true")
+    -- Reset cursor theme and size (Adwaita is installed; original used Bibata)
+    hl.exec_cmd("hyprctl setcursor Adwaita 24")
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita' 2>/dev/null || true")
     hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true")
 
     -- Ensure env is exported for child processes
-    hl.exec_cmd("export XCURSOR_THEME=Bibata-Modern-Classic; export XCURSOR_SIZE=24")
+    hl.exec_cmd("export XCURSOR_THEME=Adwaita; export XCURSOR_SIZE=24")
 
     -- Explicitly enable wacom finger/pen if present
     hl.exec_cmd("hyprctl keyword device:wacom-hid-4a0d-finger:enabled true 2>/dev/null || true")
@@ -21,9 +25,58 @@ hl.on("hyprland.start", function ()
     -- USB automount (udiskie) -- shows USB devices in Nautilus
     hl.exec_cmd("udiskie --no-notify --smart-tray &")
 
-    -- Start polkit agent for mount/auth dialogs
-    hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent &")
+    -- Start polkit agent for mount/auth dialogs (Fedora path)
+    hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
 
-    -- Set Brave as default browser
-    hl.exec_cmd("xdg-settings set default-web-browser brave-browser.desktop")
+    -- Default browser available on this machine
+    hl.exec_cmd("xdg-settings set default-web-browser firefox.desktop 2>/dev/null || true")
+end)
+
+-- ===== Remember size + position of floating file manager windows =====
+local geometry_classes = {
+    ["org.gnome.Nautilus"] = "nautilus",
+    ["com.sebastian.Finder"] = "finder",
+}
+local function geometry_file(id)
+    return os.getenv("HOME") .. "/.config/hypr/window-geometry-" .. id .. ".txt"
+end
+local function save_geometry(win)
+    local id = geometry_classes[win.class]
+    if not id then return end
+    pcall(function()
+        if not win.at or not win.size then return end
+        local f = io.open(geometry_file(id), "w")
+        if f then
+            f:write(string.format("%d %d %d %d\n", win.at.x, win.at.y, win.size.x, win.size.y))
+            f:close()
+        end
+    end)
+end
+local function restore_geometry(win)
+    local id = geometry_classes[win.class]
+    if not id then return end
+    pcall(function()
+        local f = io.open(geometry_file(id), "r")
+        if f then
+            local x, y, w, h = f:read("*n", "*n", "*n", "*n")
+            f:close()
+            if x and y and w and h then
+                hl.dispatch(hl.dsp.window.resize({ window = win, x = w, y = h, relative = false }))
+                hl.dispatch(hl.dsp.window.move({ window = win, x = x, y = y, relative = false }))
+                return
+            end
+        end
+        hl.dispatch(hl.dsp.window.resize({ window = win, x = 1180, y = 760, relative = false }))
+        hl.dispatch(hl.dsp.window.center({ window = win }))
+    end)
+end
+hl.on("window.open", function(win)
+    if geometry_classes[win.class] then
+        hl.timer(function()
+            pcall(function() if win.mapped then restore_geometry(win) end end)
+        end, { timeout = 120, type = "oneshot" })
+    end
+end)
+hl.on("window.close", function(win)
+    if geometry_classes[win.class] then save_geometry(win) end
 end)

@@ -9,10 +9,11 @@ Item {
     required property double percentage
     property int warningThreshold: 100
     property bool shown: true
+    property real barHeightOverride: 0
     clip: true
     visible: width > 0 && height > 0
     implicitWidth: resourceRowLayout.x < 0 ? 0 : resourceRowLayout.implicitWidth
-    implicitHeight: Appearance.sizes.barHeight
+    implicitHeight: barHeightOverride > 0 ? barHeightOverride : Appearance.sizes.barHeight
     property bool warning: percentage * 100 >= warningThreshold
 
     RowLayout {

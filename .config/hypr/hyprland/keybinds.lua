@@ -158,12 +158,7 @@ for i = 1, 4 do
         { description = "Window: Move " .. arrowkey[i] })
 end
 
-hl.bind("ALT + F4",
-    function()
-        hl.exec_cmd(
-            "notify-send \"Wrong close keybind\" \"Super+Q to close. Use Alt+F4 for Windows VMs\" -a Hyprland")
-    end,
-    { non_consuming = true })
+hl.bind("ALT + F4", hl.dsp.window.close(), { description = "Window: Close (Command+Q)" })
 hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Window: Close" })
 hl.bind("SUPER + SHIFT + ALT + Q", hl.dsp.exec_cmd("hyprctl kill"), { description = "Window: Forcefully zap a window" })
 

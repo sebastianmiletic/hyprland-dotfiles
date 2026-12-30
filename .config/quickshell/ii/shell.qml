@@ -73,5 +73,8 @@ ShellRoot {
 
         onPressed: root.cyclePanelFamily()
     }
+
+    // Pocket-dots wallpaper transition overlay (pixel contagion / outline).
+    WallpaperFx {}
 }
 

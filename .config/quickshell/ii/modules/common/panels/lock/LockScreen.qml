@@ -16,7 +16,7 @@ Scope {
     property alias context: lockContext
     property Component sessionLockSurface: WlSessionLockSurface {
         id: sessionLockSurface
-        color: "transparent"
+        color: "#08080a"
         Loader {
             active: GlobalStates.screenLocked
             anchors.fill: parent
@@ -59,30 +59,47 @@ Scope {
         }
 
         onUnlocked: (targetAction) => {
-            // Perform the target action if it's not just unlocking
-            if (targetAction == LockContext.ActionEnum.Poweroff) {
-                Session.poweroff();
-                return;
-            } else if (targetAction == LockContext.ActionEnum.Reboot) {
-                Session.reboot();
-                return;
-            }
+            if (lockContext.unlocking) return;
+            root.pendingUnlockAction = targetAction;
+            lockContext.unlocking = true;
+            unlockTimer.restart();
+        }
+    }
 
-            // Unlock the keyring if configured to do so
-            if (Config.options.lock.security.unlockKeyring) root.unlockKeyring(); // Async
+    property int pendingUnlockAction: LockContext.ActionEnum.Unlock
 
-            // Unlock the screen before exiting, or the compositor will display a
-            // fallback lock you can't interact with.
-            GlobalStates.screenLocked = false;
+    Timer {
+        id: unlockTimer
+        interval: 210
+        repeat: false
+        onTriggered: root.finishUnlock()
+    }
 
-            // Reset
-            lockContext.reset();
+    function finishUnlock() {
+        var targetAction = root.pendingUnlockAction;
+        root.pendingUnlockAction = LockContext.ActionEnum.Unlock;
 
-            // Post-unlock actions
-            if (lockContext.alsoInhibitIdle) {
-                lockContext.alsoInhibitIdle = false;
-                Idle.toggleInhibit(true);
-            }
+        if (targetAction == LockContext.ActionEnum.Poweroff) {
+            Session.poweroff();
+            return;
+        } else if (targetAction == LockContext.ActionEnum.Reboot) {
+            Session.reboot();
+            return;
+        }
+
+        // Unlock the keyring if configured to do so
+        if (Config.options.lock.security.unlockKeyring) root.unlockKeyring(); // Async
+
+        // Unlock the screen after the clean fade-out.
+        GlobalStates.screenLocked = false;
+
+        // Reset
+        lockContext.reset();
+
+        // Post-unlock actions
+        if (lockContext.alsoInhibitIdle) {
+            lockContext.alsoInhibitIdle = false;
+            Idle.toggleInhibit(true);
         }
     }
 

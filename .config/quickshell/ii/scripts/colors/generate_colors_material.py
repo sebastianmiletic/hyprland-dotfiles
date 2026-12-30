@@ -137,10 +137,26 @@ if args.termscheme is not None:
         json_termscheme = f.read()
     term_source_colors = json.loads(json_termscheme)['dark' if darkmode else 'light']
 
-    primary_color_argb = hex_to_argb(material_colors['primary_paletteKeyColor'])
+    primary_key = material_colors.get('primary_paletteKeyColor') or material_colors.get('primaryPaletteKeyColor')
+    primary_color_argb = hex_to_argb(primary_key)
     for color, val in term_source_colors.items():
-        if(args.scheme == 'monochrome') :
-            term_colors[color] = val
+        if 'monochrome' in args.scheme:
+            # Strict grayscale terminal palette for the black/white theme.
+            if darkmode:
+                mono = {
+                    'term0': '#111111', 'term1': '#8f8f8f', 'term2': '#bdbdbd', 'term3': '#e3e3e3',
+                    'term4': '#999999', 'term5': '#c9c9c9', 'term6': '#adadad', 'term7': '#d6d6d6',
+                    'term8': '#666666', 'term9': '#f2f2f2', 'term10': '#e8e8e8', 'term11': '#ffffff',
+                    'term12': '#b3b3b3', 'term13': '#d0d0d0', 'term14': '#c0c0c0', 'term15': '#f5f5f5',
+                }
+            else:
+                mono = {
+                    'term0': '#f5f5f5', 'term1': '#444444', 'term2': '#666666', 'term3': '#333333',
+                    'term4': '#555555', 'term5': '#777777', 'term6': '#4d4d4d', 'term7': '#2b2b2b',
+                    'term8': '#8a8a8a', 'term9': '#1f1f1f', 'term10': '#2e2e2e', 'term11': '#000000',
+                    'term12': '#606060', 'term13': '#3d3d3d', 'term14': '#525252', 'term15': '#1a1a1a',
+                }
+            term_colors[color] = mono[color]
             continue
         if args.blend_bg_fg and color == "term0":
             harmonized = boost_chroma_tone(hex_to_argb(material_colors['surfaceContainerLow']), 1.2, 0.95)

@@ -20,8 +20,8 @@ StyledPopup {
 
         StyledPopupValueRow {
             visible: {
-                let timeValue = Battery.isCharging ? Battery.timeToFull : Battery.timeToEmpty;
-                let power = Battery.energyRate;
+                let timeValue = Battery.isCharging ? Battery.estimatedTimeToFull : Battery.estimatedTimeToEmpty;
+                let power = Battery.livePowerW;
                 return !(Battery.chargeState == 4 || timeValue <= 0 || power <= 0.01);
             }
             icon: "schedule"
@@ -36,14 +36,14 @@ StyledPopup {
                         return `${m}m`;
                 }
                 if (Battery.isCharging)
-                    return formatTime(Battery.timeToFull);
+                    return formatTime(Battery.estimatedTimeToFull);
                 else
-                    return formatTime(Battery.timeToEmpty);
+                    return formatTime(Battery.estimatedTimeToEmpty);
             }
         }
 
         StyledPopupValueRow {
-            visible:  !(Battery.chargeState != 4 && Battery.energyRate == 0)
+            visible:  !(Battery.chargeState != 4 && Battery.livePowerW == 0)
             icon: "bolt"
             label: {
                 if (Battery.chargeState == 4) {
@@ -58,7 +58,7 @@ StyledPopup {
                 if (Battery.chargeState == 4) {
                     return "";
                 } else {
-                    return `${Battery.energyRate.toFixed(2)}W`;
+                    return `${Battery.livePowerW.toFixed(2)}W`;
                 }
             }
         }

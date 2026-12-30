@@ -5,7 +5,8 @@ hl.config({
     },
     input = {
         kb_layout = "us",
-        kb_options = "ctrl:swap_lalt_lctl",
+        -- MacBook keyboard: do not swap Alt/Ctrl; keep Alt+Shift layout toggle.
+        kb_options = "grp:alt_shift_toggle",
         numlock_by_default = true,
         repeat_delay = 250,
         repeat_rate = 35,
@@ -22,9 +23,12 @@ hl.config({
             disable_while_typing = true,
             clickfinger_behavior = true,
             scroll_factor = 0.7,
-            tap_to_click = true,
+            -- Disable tap-to-click so accidental palm/thumb taps (especially
+            -- near the top-right corner while typing) do not click. Physical
+            -- clicks and two-finger scrolling still work normally.
+            tap_to_click = false,
             drag_lock = false,
-            tap_and_drag = true,
+            tap_and_drag = false,
         }
     },
     cursor = {
@@ -69,6 +73,11 @@ hl.config({
         -- Variable frame rate stops Hyprland continuously rendering an idle desktop.
         vfr = true
     },
+    dwindle = {
+        -- Always split new windows to the right/bottom (e.g. opening a
+        -- terminal next to a browser places the terminal on the right).
+        force_split = 2,
+    },
     misc = {
         mouse_move_enables_dpms = true,
         key_press_enables_dpms = true,
@@ -97,7 +106,19 @@ hl.device({
     sensitivity = 0,
     accel_profile = "flat",
     natural_scroll = true,
-    tap_to_click = true,
+    tap_to_click = false,
+    tap_and_drag = false,
+    clickfinger_behavior = true,
+    disable_while_typing = true,
+    scroll_factor = 0.7,
+})
+
+-- Apple MTP trackpad on the MacBook Air
+hl.device({
+    name = "apple-mtp-multi-touch",
+    natural_scroll = true,
+    tap_to_click = false,
+    tap_and_drag = false,
     clickfinger_behavior = true,
     disable_while_typing = true,
     scroll_factor = 0.7,

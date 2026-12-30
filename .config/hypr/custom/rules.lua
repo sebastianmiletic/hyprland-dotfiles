@@ -3,7 +3,7 @@
 -- scrolling do not trigger expensive full-window blur redraws.
 hl.window_rule({
     match = {class = "kitty"},
-    no_blur = true,
+    no_blur = false,
     no_shadow = true,
     border_size = 0
 })
@@ -35,11 +35,44 @@ hl.window_rule({
 -- Other terminals use the same low-overhead policy.
 hl.window_rule({
     match = {class = "^(foot|alacritty|wezterm|ghostty)$"},
-    no_blur = true,
+    no_blur = false,
     no_shadow = true,
     border_size = 0
 })
 
 -- These shell surfaces already draw opaque/material containers and gain no
 -- useful detail from blurring the entire screen behind them.
-hl.layer_rule({ match = { namespace = "quickshell:(bar|sidebarRight|wallpaperSelector)" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:(sidebarRight|wallpaperSelector)" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = true })
+-- Bar hover popups use the exact same transparent glass + blur treatment.
+hl.layer_rule({ match = { namespace = "quickshell:popup" }, blur = true, xray = true, ignore_alpha = 0.0 })
+
+-- Firefox: dark glass translucency with blur, matching the terminal/browser setup.
+hl.window_rule({
+    match = {class = "^(org[.]mozilla[.]firefox|firefox|firefox-esr|Firefox)$"},
+    opacity = "0.93 override 0.88 override 0.97 override",
+    no_blur = false,
+    no_shadow = true,
+    border_size = 0
+})
+
+-- File managers: floating centered windows (geometry restored by Lua helper).
+hl.window_rule({
+    match = {class = "^org[.]gnome[.]Nautilus$"},
+    float = true,
+    border_size = 0
+})
+hl.window_rule({
+    match = {class = "^com[.]sebastian[.]Finder$"},
+    float = true,
+    no_blur = false,
+    border_size = 0
+})
+
+-- Bambu Studio: no border and no top bar (GTK_CSD=0 set through Flatpak override).
+hl.window_rule({
+    match = {class = "^(BambuStudio|bambu-studio|com[.]bambulab[.]BambuStudio)$"},
+    border_size = 0,
+    no_blur = true,
+    no_shadow = true
+})
