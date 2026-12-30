@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# Minimal local shim for pocket-island (pocket-dots optional integration not imported).
-case "${1:-is-on}" in
-  is-on) echo off ;;
-  on|off|toggle) : ;;
-  *) : ;;
-esac
-exit 0

@@ -24,6 +24,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import Qt.labs.folderlistmodel
 
 Scope {
@@ -248,21 +249,31 @@ Scope {
                         height: carousel.ih
                         scale: slot.sc                           // GPU transform only
                         transformOrigin: Item.Center
+                        readonly property real cornerRadius: height * 0.085
                         // Shear relative to the vertical CENTRE -> it centres itself.
                         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, carousel.skew, 0, -carousel.skew * carousel.ih / 2,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1) }
 
-                        // Frame: dark base + subtle edge.
+                        // Frame: dark base + subtle edge, generously rounded.
                         Rectangle {
                             anchors.fill: parent
                             color: Colors.bg
                             border.width: 1
                             border.color: Colors.hairline
+                            radius: card.cornerRadius
                         }
-                        // Straight content (inverse shear) + PreserveAspectCrop.
-                        // FIXED size and sourceSize -> it always covers the
-                        // parallelogram (no clipped corners) and keeps the same framing.
+                        // Straight content (inverse shear) + PreserveAspectCrop with a
+                        // matching rounded mask so the image follows the round corners.
                         Item {
+                            id: imageFrame
                             anchors.fill: parent; anchors.margins: carousel.bw; clip: true
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle {
+                                    width: imageFrame.width
+                                    height: imageFrame.height
+                                    radius: Math.max(0, card.cornerRadius - carousel.bw)
+                                }
+                            }
                             Image {
                                 anchors.centerIn: parent
                                 width: carousel.imgW
