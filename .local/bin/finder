@@ -16,11 +16,28 @@ from urllib.parse import urlparse, unquote
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gtk, Gio, GLib, Gdk, Pango
+from gi.repository import Gtk, Gio, GLib, Gdk, Pango, GObject
+try:
+    gi.require_version("GioUnix", "2.0")
+    from gi.repository import GioUnix
+    DesktopAppInfo = GioUnix.DesktopAppInfo
+except Exception:
+    DesktopAppInfo = Gio.DesktopAppInfo
 
 APP_ID = "com.sebastian.Finder"
 HOME = os.path.expanduser("~")
 TAGS_FILE = os.path.join(HOME, ".config", "finder", "tags.json")
+SIDEBAR_FILE = os.path.join(HOME, ".config", "finder", "sidebar.json")
+SIDEBAR_DEFAULTS = [
+    {"label": "Home", "path": HOME, "icon": "user-home-symbolic"},
+    {"label": "Recents", "path": "recents://", "icon": "document-open-recent-symbolic"},
+    {"label": "Applications", "path": "/usr/share/applications", "icon": "view-app-grid-symbolic"},
+    {"label": "Downloads", "path": os.path.join(HOME, "Downloads"), "icon": "folder-download-symbolic"},
+    {"label": "Desktop", "path": os.path.join(HOME, "Desktop"), "icon": "user-desktop-symbolic"},
+    {"label": "Documents", "path": os.path.join(HOME, "Documents"), "icon": "folder-documents-symbolic"},
+    {"label": "Coding", "path": os.path.join(HOME, "Coding"), "icon": "folder-symbolic"},
+    {"label": "Trash", "path": os.path.join(HOME, ".local", "share", "Trash", "files"), "icon": "user-trash-symbolic"},
+]
 TAG_COLORS = {
     "Red": "#ff453a",
     "Orange": "#ff9f0a",
@@ -74,6 +91,8 @@ window, window.background, window.background.csd, window.solid-csd {
     background-color: rgba(3, 3, 4, 0.30);
     color: #f2f2f7;
     border-radius: 18px;
+    font-family: "SF Pro Display";
+    font-size: 13px;
 }
 .toolbar {
     background-color: transparent;
@@ -89,21 +108,30 @@ window, window.background, window.background.csd, window.solid-csd {
 .traffic-red { background-color: #ff5f57; }
 .traffic-yellow { background-color: #febc2e; }
 .traffic-green { background-color: #28c840; }
-.toolbtn {
-    background: transparent; border: none; box-shadow: none;
-    color: #e8e8ed; min-width: 30px; min-height: 30px; padding: 0;
-    border-radius: 7px;
+button.toolbtn {
+    background: transparent; background-image: none; border: none; box-shadow: none;
+    color: #e8e8ed; min-width: 18px; min-height: 18px; padding: 0;
+    margin: 0; border-radius: 4px; outline: none;
 }
-.toolbtn:hover { background-color: rgba(255,255,255,0.11); }
-.toolbtn:disabled { color: #6f6f75; }
-.toolbtn.selected { background-color: rgba(255,255,255,0.15); color: #ffffff; }
-.title-label { color: #f5f5f7; font-weight: 600; font-size: 14px; }
+button.toolbtn:hover { background-color: rgba(255,255,255,0.11); }
+button.toolbtn:active { background-color: rgba(255,255,255,0.17); }
+button.toolbtn:disabled { color: #6f6f75; }
+button.toolbtn.selected { background-color: rgba(255,255,255,0.15); color: #ffffff; }
+button.toolbtn image { min-width: 18px; min-height: 18px; }
+.title-label { color: #f5f5f7; font-weight: 600; font-size: 15px; }
 .sidebar {
     background-color: rgba(3, 3, 4, 0.10);
     border-right: 1px solid rgba(255, 255, 255, 0.07);
     min-width: 242px;
 }
 .sidebar-row-label { font-size: 15px; font-weight: 500; }
+.sidebar row.sidebar-separator-row,
+.sidebar row.sidebar-separator-row:hover,
+.sidebar row.sidebar-separator-row:selected {
+    min-height: 9px; padding: 0; margin: 3px 16px; border: none;
+    background: transparent; border-radius: 0;
+}
+.sidebar-divider { background-color: rgba(255,255,255,0.17); min-height: 1px; }
 .sidebar-title {
     color: #8e8e93; font-size: 11px; font-weight: 700;
 }
@@ -117,17 +145,24 @@ window, window.background, window.background.csd, window.solid-csd {
 }
 .sidebar row:hover { background-color: rgba(255,255,255,0.08); }
 .sidebar row:selected { background-color: rgba(255,255,255,0.17); color: #ffffff; }
+.sidebar row.dragging { opacity: 0.55; }
+.sidebar row.drop-target { background-color: rgba(255,255,255,0.08); }
 .sidebar image { color: #b8b8be; }
 .sidebar row:selected image { color: #ffffff; }
 .sidebar-tag-label { color: #e6e6eb; }
 .content { background-color: rgba(3, 3, 4, 0.16); }
 .sidebar-scroll, .content-scroll, .content-scroll > viewport { background: transparent; }
-.grid-child { padding: 8px 6px 6px 6px; border-radius: 10px; }
-.grid-child:hover { background-color: rgba(255,255,255,0.055); }
-.grid-child:selected { background-color: rgba(255,255,255,0.16); }
+.grid-child { padding: 2px; border-radius: 10px; background-color: transparent; }
+.grid-child:hover, .grid-child:selected { background-color: transparent; }
+.icon-tile { padding: 4px; border-radius: 10px; background-color: transparent; }
+.grid-child:hover .icon-tile { background-color: rgba(255,255,255,0.07); }
+.grid-child:selected .icon-tile { background-color: rgba(255,255,255,0.18); }
+.app-child { padding: 8px 6px 6px 6px; }
+.app-child:hover { background-color: rgba(255,255,255,0.055); }
+.app-child:selected { background-color: rgba(255,255,255,0.16); }
 .grid-label {
-    color: #f2f2f7; font-size: 12px;
-    padding: 3px 4px 0 4px;
+    color: #f2f2f7; font-size: 13px; font-family: "SF Pro Display";
+    padding: 2px 0 0 0;
 }
 .grid-tag-dots { min-height: 9px; }
 .folder-glyph { color: rgba(255,255,255,0.94); }
@@ -157,17 +192,31 @@ window, window.background, window.background.csd, window.solid-csd {
     border: 1px solid rgba(255,255,255,0.09);
     min-height: 28px; padding: 0 8px;
 }
-.tag-menu { padding: 8px; min-width: 176px; background-color: rgba(36,36,40,0.98); }
+.tag-menu { padding: 6px; min-width: 228px; background-color: rgba(30,30,34,0.98); font-family: "SF Pro Display"; }
+.tag-menu-scroll { background: transparent; }
+.tag-menu-scroll scrollbar { opacity: 0; min-width: 0; min-height: 0; }
+.menu-section { color: #8e8e93; font-size: 10px; font-weight: 700; padding: 5px 8px 2px 8px; }
+.dialog-root { background-color: rgba(20, 20, 24, 0.97); border-radius: 16px; padding: 18px; font-family: "SF Pro Display"; }
+.dialog-title { color: #f5f5f7; font-size: 16px; font-weight: 600; }
+.dialog-body { color: #dcdce2; font-size: 13px; }
+.dialog-entry { background-color: rgba(255,255,255,0.09); color: #f2f2f7; border-radius: 8px; border: 1px solid rgba(255,255,255,0.10); min-height: 34px; padding: 0 10px; }
+.dialog-button { background-color: rgba(255,255,255,0.10); color: #f2f2f7; border: none; box-shadow: none; border-radius: 8px; padding: 6px 14px; }
+.dialog-button:hover { background-color: rgba(255,255,255,0.16); }
+.dialog-button.destructive { color: #ff6b6b; }
 .tag-menu-title {
     color: #f5f5f7; font-weight: 600; font-size: 12px;
     padding: 2px 6px 6px 6px;
 }
-.tag-menu-row {
-    background: transparent; border: none; box-shadow: none;
-    padding: 6px 8px; border-radius: 6px;
+button.tag-menu-row {
+    background: transparent; background-image: none; border: none; box-shadow: none;
+    padding: 4px 8px; min-height: 24px; margin: 1px 0; border-radius: 6px;
+    font-weight: 400;
 }
-.tag-menu-row:hover { background-color: rgba(255,255,255,0.10); }
-.tag-menu-label { color: #ededf2; font-size: 12px; }
+button.tag-menu-row:hover { background-color: rgba(255,255,255,0.10); }
+button.tag-menu-row:focus { outline: none; box-shadow: none; }
+button.tag-menu-row:focus-visible { background-color: rgba(255,255,255,0.12); }
+button.tag-menu-row:disabled { color: #6f6f75; }
+.tag-menu-label { color: #ededf2; font-size: 13px; }
 .tag-menu-check { color: #ffffff; font-size: 12px; }
 .tag-pill { color: #e8e8ed; font-size: 12px; }
 """
@@ -277,6 +326,26 @@ def draw_tag_dots(cr, colors, w, h):
         x += gap
 
 
+def grid_label_text(name, width=14):
+    name = (name or "").strip() or (name or "")
+    if len(name) <= width:
+        return name
+    cut = width
+    for i in range(min(width, len(name) - 1), max(4, width // 2), -1):
+        if name[i - 1] in " -_.":
+            cut = i
+            break
+    first = name[:cut].rstrip(" -_.")
+    rest = name[cut:].lstrip(" -_.") if cut < len(name) else ""
+    if not rest:
+        return first
+    if len(rest) <= width:
+        second = rest
+    else:
+        second = rest[: width - 1].rstrip() + "…"
+    return first + "\n" + second
+
+
 def hex_to_rgba(hexcolor, alpha=1.0):
     hexcolor = hexcolor.lstrip("#")
     return (int(hexcolor[0:2], 16) / 255.0,
@@ -323,13 +392,11 @@ def make_folder_icon(entry, width=68, height=60, glyph_size=26):
     color = folder_color_for(entry.get("name", ""))
     path = os.path.join(FOLDER_ICON_DIR, color + ".png")
     if os.path.exists(path):
-        pic = Gtk.Picture.new_for_filename(path)
-        pic.set_content_fit(Gtk.ContentFit.CONTAIN)
-        pic.set_can_shrink(True)
-        pic.set_size_request(width, height)
-        pic.set_halign(Gtk.Align.CENTER)
-        pic.set_valign(Gtk.Align.CENTER)
-        return pic
+        img = Gtk.Image.new_from_file(path)
+        img.set_pixel_size(width)
+        img.set_halign(Gtk.Align.CENTER)
+        img.set_valign(Gtk.Align.CENTER)
+        return img
     icon = Gtk.DrawingArea()
     icon.set_content_width(width)
     icon.set_content_height(height)
@@ -390,6 +457,12 @@ class FinderWindow(Gtk.ApplicationWindow):
         self._loading = False
         self.active_tag = None
         self.tags = self.load_tags()
+        self.clipboard_paths = []
+        self.clipboard_cut = False
+        self.show_hidden = False
+        self.sort_by = "name"
+        self.sort_desc = False
+        self.sidebar_order = self.load_sidebar_order()
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         root.add_css_class("root")
@@ -401,18 +474,6 @@ class FinderWindow(Gtk.ApplicationWindow):
         handle = Gtk.WindowHandle()
         handle.set_child(toolbar)
         root.append(handle)
-
-        lights = Gtk.Box(spacing=8)
-        lights.set_valign(Gtk.Align.CENTER)
-        # Minimal window chrome: only the green zoom button remains; close with Ctrl+W/Command+W.
-        for css, cb in (("traffic-green", self.on_zoom),):
-            b = Gtk.Button()
-            b.add_css_class("traffic")
-            b.add_css_class(css)
-            b.set_can_focus(False)
-            b.connect("clicked", lambda _w, f=cb: f())
-            lights.append(b)
-        toolbar.append(lights)
 
         self.back_btn = self.make_toolbtn("go-previous-symbolic", "Back", self.go_back)
         self.fwd_btn = self.make_toolbtn("go-next-symbolic", "Forward", self.go_forward)
@@ -451,7 +512,7 @@ class FinderWindow(Gtk.ApplicationWindow):
 
         sidebar_scroll = Gtk.ScrolledWindow()
         sidebar_scroll.add_css_class("sidebar-scroll")
-        sidebar_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sidebar_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.NEVER)
         sidebar_scroll.set_size_request(242, -1)
         sidebar_scroll.add_css_class("sidebar")
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -468,18 +529,7 @@ class FinderWindow(Gtk.ApplicationWindow):
         self.tag_rows = []
         trash = os.path.join(HOME, ".local", "share", "Trash", "files")
         os.makedirs(trash, exist_ok=True)
-        favs = [
-            ("Home", HOME, "user-home-symbolic"),
-            ("Recents", "recents://", "document-open-recent-symbolic"),
-            ("Applications", "/usr/share/applications", "applications-other-symbolic"),
-            ("Downloads", os.path.join(HOME, "Downloads"), "folder-download-symbolic"),
-            ("Desktop", os.path.join(HOME, "Desktop"), "user-desktop-symbolic"),
-            ("Documents", os.path.join(HOME, "Documents"), "folder-documents-symbolic"),
-            ("Coding", os.path.join(HOME, "Coding"), "folder-symbolic"),
-            ("Trash", trash, "user-trash-symbolic"),
-        ]
-        for label, path, icon in favs:
-            self.add_sidebar_row(label, path, icon)
+        self.build_sidebar()
 
         # Content
         content_stack = Gtk.Stack()
@@ -506,6 +556,7 @@ class FinderWindow(Gtk.ApplicationWindow):
         self.flowbox.set_margin_end(10)
         self.flowbox.connect("child-activated", self.on_grid_activated)
         self.grid_scroll.set_child(self.flowbox)
+        self.attach_empty_context_menu(self.grid_scroll)
         content_stack.add_named(self.grid_scroll, "grid")
 
         self.list_scroll = Gtk.ScrolledWindow()
@@ -517,6 +568,7 @@ class FinderWindow(Gtk.ApplicationWindow):
         self.listbox.set_activate_on_single_click(False)
         self.listbox.connect("row-activated", self.on_list_activated)
         self.list_scroll.set_child(self.listbox)
+        self.attach_empty_context_menu(self.list_scroll)
         content_stack.add_named(self.list_scroll, "list")
         self.content_stack = content_stack
 
@@ -577,22 +629,74 @@ class FinderWindow(Gtk.ApplicationWindow):
     def make_toolbtn(self, icon, tooltip, cb):
         b = Gtk.Button()
         b.add_css_class("toolbtn")
-        b.set_child(Gtk.Image.new_from_icon_name(icon))
+        img = Gtk.Image.new_from_icon_name(icon)
+        img.set_pixel_size(18)
+        b.set_child(img)
+        b.set_size_request(18, 18)
+        b.set_valign(Gtk.Align.CENTER)
         b.set_tooltip_text(tooltip)
         b.connect("clicked", lambda _w: cb())
         return b
 
-    def add_sidebar_header(self, title):
+    def load_sidebar_order(self):
+        defaults = [s["label"] for s in SIDEBAR_DEFAULTS]
+        try:
+            with open(SIDEBAR_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            if isinstance(saved, list):
+                order = [x for x in saved if x in defaults]
+                for label in defaults:
+                    if label not in order:
+                        order.append(label)
+                return order
+        except Exception:
+            pass
+        return defaults
+
+    def save_sidebar_order(self):
+        try:
+            os.makedirs(os.path.dirname(SIDEBAR_FILE), exist_ok=True)
+            with open(SIDEBAR_FILE, "w", encoding="utf-8") as f:
+                json.dump(self.sidebar_order, f, indent=2)
+        except Exception:
+            pass
+
+    def build_sidebar(self):
+        self._loading = True
+        while (child := self.sidebar_list.get_first_child()) is not None:
+            self.sidebar_list.remove(child)
+        self.sidebar_rows = []
+        self.tag_rows = []
+        specs = {s["label"]: s for s in SIDEBAR_DEFAULTS}
+        for label in self.sidebar_order:
+            spec = specs.get(label)
+            if spec is None:
+                continue
+            row = self.add_sidebar_row(spec)
+            if label == "Recents":
+                self.add_sidebar_separator()
+        self._loading = False
+
+    def add_sidebar_separator(self):
         row = Gtk.ListBoxRow()
-        row.add_css_class("sidebar-header-row")
+        row.add_css_class("sidebar-separator-row")
         row.set_selectable(False)
         row.set_activatable(False)
-        lab = Gtk.Label(label=title, xalign=0)
-        lab.add_css_class("sidebar-title")
-        row.set_child(lab)
+        row.set_can_focus(False)
+        row.set_size_request(-1, 9)
+        sep = Gtk.Box()
+        sep.add_css_class("sidebar-divider")
+        sep.set_valign(Gtk.Align.CENTER)
+        sep.set_halign(Gtk.Align.FILL)
+        sep.set_hexpand(True)
+        sep.set_size_request(-1, 1)
+        row.set_child(sep)
         self.sidebar_list.append(row)
 
-    def add_sidebar_row(self, label, path, icon):
+    def add_sidebar_row(self, spec):
+        label = spec["label"]
+        path = spec["path"]
+        icon = spec["icon"]
         row = Gtk.ListBoxRow()
         box = Gtk.Box(spacing=12)
         img = Gtk.Image.new_from_icon_name(icon)
@@ -607,22 +711,72 @@ class FinderWindow(Gtk.ApplicationWindow):
         row.set_child(box)
         row.sidebar_path = path if "://" in path else os.path.normpath(path)
         row.sidebar_label = label
+        self.attach_sidebar_dnd(row)
         self.sidebar_list.append(row)
         self.sidebar_rows.append(row)
+        return row
 
-    def add_sidebar_tag(self, tag):
-        row = Gtk.ListBoxRow()
-        box = Gtk.Box(spacing=9)
-        dot = make_color_dot(TAG_COLORS[tag], 12)
-        lab = Gtk.Label(label=tag, xalign=0)
-        lab.set_hexpand(True)
-        lab.add_css_class("sidebar-tag-label")
-        box.append(dot)
-        box.append(lab)
-        row.set_child(box)
-        row.tag_name = tag
-        self.sidebar_list.append(row)
-        self.tag_rows.append(row)
+    def _clear_sidebar_drop_marks(self):
+        for r in self.sidebar_rows:
+            r.remove_css_class("drop-target")
+
+    def attach_sidebar_dnd(self, row):
+        gesture = Gtk.GestureDrag.new()
+        gesture.set_button(Gdk.BUTTON_PRIMARY)
+        gesture.connect("drag-begin", self._sidebar_drag_begin, row)
+        gesture.connect("drag-update", self._sidebar_drag_update, row)
+        gesture.connect("drag-end", self._sidebar_drag_end, row)
+        row.add_controller(gesture)
+
+    def _sidebar_row_center(self, row):
+        ok, bounds = row.compute_bounds(self.sidebar_list)
+        if ok and bounds is not None:
+            return bounds.get_y() + bounds.get_height() / 2.0
+        alloc = row.get_allocation()
+        return alloc.y + alloc.height / 2.0
+
+    def _sidebar_drag_begin(self, _gesture, _start_x, _start_y, row):
+        self._sidebar_drag_row = row
+        self._sidebar_drag_start = self.sidebar_order.index(row.sidebar_label)
+        self._sidebar_drag_dest = self._sidebar_drag_start
+        self._sidebar_drag_center = self._sidebar_row_center(row)
+        row.add_css_class("dragging")
+
+    def _sidebar_drag_update(self, gesture, dx, dy, row):
+        if getattr(self, "_sidebar_drag_row", None) is not row:
+            return
+        ptr_y = self._sidebar_drag_center + dy
+        target = 0
+        for r in self.sidebar_rows:
+            if r is row:
+                continue
+            center = self._sidebar_row_center(r)
+            if ptr_y > center:
+                target += 1
+        self._sidebar_drag_dest = max(0, min(len(self.sidebar_order) - 1, target))
+        self._clear_sidebar_drop_marks()
+        if self._sidebar_drag_dest != self._sidebar_drag_start:
+            dest_row = next((r for r in self.sidebar_rows if r.sidebar_label == self.sidebar_order[self._sidebar_drag_dest]), None)
+            if dest_row is not None and dest_row is not row:
+                dest_row.add_css_class("drop-target")
+
+    def _sidebar_drag_end(self, gesture, dx, dy, row):
+        if getattr(self, "_sidebar_drag_row", None) is not row:
+            return
+        # Recompute final target in case drag-end arrived without last update.
+        self._sidebar_drag_update(gesture, dx, dy, row)
+        self._clear_sidebar_drop_marks()
+        row.remove_css_class("dragging")
+        start = self._sidebar_drag_start
+        dest = self._sidebar_drag_dest
+        self._sidebar_drag_row = None
+        if dest != start:
+            label = self.sidebar_order.pop(start)
+            self.sidebar_order.insert(dest, label)
+            self.save_sidebar_order()
+            self.build_sidebar()
+            self.reload()
+            self.status_label.set_text("Sidebar order saved")
 
     def on_sidebar_selected(self, _lb, row):
         if row is None or self._loading:
@@ -863,7 +1017,7 @@ class FinderWindow(Gtk.ApplicationWindow):
                     continue
                 full = os.path.join(dirpath, fn)
                 try:
-                    info = Gio.DesktopAppInfo.new_from_filename(full)
+                    info = DesktopAppInfo.new_from_filename(full)
                     if info is None or not info.should_show():
                         continue
                     name = info.get_name() or fn[:-8]
@@ -901,7 +1055,7 @@ class FinderWindow(Gtk.ApplicationWindow):
             if "/.local/share/Trash/" in path:
                 continue
             name = os.path.basename(path.rstrip("/")) or path
-            if name.startswith(".") and not query:
+            if name.startswith(".") and not query and not self.show_hidden:
                 continue
             if query and query not in name.casefold() and query not in path.casefold():
                 continue
@@ -924,7 +1078,7 @@ class FinderWindow(Gtk.ApplicationWindow):
                 if self.active_tag not in tags or not os.path.exists(path):
                     continue
                 name = os.path.basename(path.rstrip("/")) or path
-                if name.startswith(".") and not query:
+                if name.startswith(".") and not query and not self.show_hidden:
                     continue
                 if query and query not in name.casefold() and query not in " ".join(tags).casefold():
                     continue
@@ -942,7 +1096,7 @@ class FinderWindow(Gtk.ApplicationWindow):
                 with os.scandir(path) as it:
                     for e in it:
                         name = e.name
-                        if name.startswith(".") and not query:
+                        if name.startswith(".") and not query and not self.show_hidden:
                             continue
                         if query and query not in name.casefold():
                             continue
@@ -954,95 +1108,427 @@ class FinderWindow(Gtk.ApplicationWindow):
                         out.append({"name": name, "path": e.path, "dir": is_dir, "size": st.st_size, "mtime": st.st_mtime})
             except OSError as exc:
                 self.status_label.set_text(str(exc))
-        out.sort(key=lambda x: (not x["dir"], x["name"].casefold()))
-        return out
+        def sort_key(e):
+            if self.sort_by == "date":
+                return e.get("mtime", 0)
+            if self.sort_by == "size":
+                return e.get("size", 0)
+            if self.sort_by == "kind":
+                if e["dir"]:
+                    kind = "folder"
+                else:
+                    kind = os.path.splitext(e["name"])[1].lower() or "file"
+                return (kind, e["name"].casefold())
+            return e["name"].casefold()
+        dirs = sorted([e for e in out if e["dir"]], key=sort_key, reverse=self.sort_desc)
+        files = sorted([e for e in out if not e["dir"]], key=sort_key, reverse=self.sort_desc)
+        return dirs + files
+
+    def _copy_to_clipboard(self, text):
+        try:
+            Gdk.Display.get_default().get_clipboard().set(text)
+        except Exception:
+            pass
+
+    def copy_text(self, text):
+        self._copy_to_clipboard(text)
+        self.status_label.set_text("Copied to clipboard")
+
+    def copy_paths(self, paths, cut=False):
+        paths = [p for p in paths if os.path.lexists(p)]
+        if not paths:
+            return
+        self.clipboard_paths = paths
+        self.clipboard_cut = cut
+        self._copy_to_clipboard("\n".join(paths))
+        self.status_label.set_text(("Cut " if cut else "Copied ") + f"{len(paths)} item(s)")
+
+    def _unique_name(self, parent, desired, copy_style=False):
+        if not os.path.lexists(os.path.join(parent, desired)):
+            return desired
+        stem, ext = os.path.splitext(desired)
+        if copy_style:
+            suffix = " copy"
+            n = 2
+            while True:
+                name = f"{stem}{suffix}{ext}" if n == 2 else f"{stem}{suffix} {n}{ext}"
+                if not os.path.lexists(os.path.join(parent, name)):
+                    return name
+                n += 1
+        n = 2
+        while True:
+            name = f"{stem} {n}{ext}"
+            if not os.path.lexists(os.path.join(parent, name)):
+                return name
+            n += 1
+
+    def paste_into(self, dest_dir):
+        if not self.clipboard_paths or not dest_dir or not os.path.isdir(dest_dir):
+            return
+        try:
+            for src in list(self.clipboard_paths):
+                if not os.path.lexists(src):
+                    continue
+                base = os.path.basename(src.rstrip("/")) or "item"
+                name = self._unique_name(dest_dir, base)
+                target = os.path.join(dest_dir, name)
+                if os.path.abspath(src) == os.path.abspath(target):
+                    continue
+                if os.path.isdir(src) and not os.path.islink(src):
+                    shutil.copytree(src, target, symlinks=True)
+                    if self.clipboard_cut:
+                        shutil.rmtree(src)
+                else:
+                    shutil.copy2(src, target, follow_symlinks=False)
+                    if self.clipboard_cut:
+                        os.unlink(src)
+            if self.clipboard_cut:
+                self.clipboard_paths = []
+                self.clipboard_cut = False
+            self.status_label.set_text("Paste complete")
+        except Exception as exc:
+            self.status_label.set_text(f"Paste failed: {exc}")
+        self.reload()
+
+    def duplicate_path(self, path):
+        parent = os.path.dirname(path)
+        base = os.path.basename(path.rstrip("/"))
+        name = self._unique_name(parent, base, copy_style=True)
+        target = os.path.join(parent, name)
+        try:
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.copytree(path, target, symlinks=True)
+            else:
+                shutil.copy2(path, target, follow_symlinks=False)
+            self.status_label.set_text(f"Duplicated as {name}")
+        except Exception as exc:
+            self.status_label.set_text(f"Duplicate failed: {exc}")
+        self.reload()
+
+    def create_new_file(self):
+        if not self.current_path or self.active_tag:
+            return
+        def create(name):
+            name = name.strip()
+            if not name or "/" in name:
+                self.status_label.set_text("Invalid file name")
+                return
+            target = os.path.join(self.current_path, self._unique_name(self.current_path, name))
+            try:
+                with open(target, "x", encoding="utf-8"):
+                    pass
+                self.reload()
+            except Exception as exc:
+                self.status_label.set_text(f"Cannot create file: {exc}")
+        self.prompt_text("New Text File", "untitled.txt", create)
+
+    def rename_entry(self, entry):
+        old = entry["path"]
+        def do_rename(new):
+            new = new.strip()
+            if not new or "/" in new:
+                self.status_label.set_text("Invalid name")
+                return
+            dest = os.path.join(os.path.dirname(old), new)
+            if os.path.abspath(dest) == os.path.abspath(old):
+                return
+            if os.path.lexists(dest):
+                self.status_label.set_text("An item with that name already exists")
+                return
+            try:
+                os.rename(old, dest)
+                for k in list(self.tags.keys()):
+                    if k == old or k.startswith(old + os.sep):
+                        self.tags[dest + k[len(old):]] = self.tags.pop(k)
+                self.save_tags()
+                self.reload()
+            except Exception as exc:
+                self.status_label.set_text(f"Rename failed: {exc}")
+        self.prompt_text("Rename", entry["name"], do_rename)
+
+    def open_terminal_at(self, path):
+        target = path if os.path.isdir(path) else os.path.dirname(path)
+        try:
+            subprocess.Popen(["kitty"], cwd=target or HOME, start_new_session=True)
+        except Exception as exc:
+            self.status_label.set_text(f"Cannot open terminal: {exc}")
+
+    def compress_path(self, entry):
+        path = entry["path"]
+        parent = os.path.dirname(path)
+        base = os.path.basename(path.rstrip("/")) or "Archive"
+        archive_name = self._unique_name(parent, base + ".zip")
+        archive = os.path.join(parent, archive_name)
+        if not shutil.which("zip"):
+            self.status_label.set_text("zip is not installed")
+            return
+        try:
+            subprocess.run(["zip", "-r", "-q", archive, base], cwd=parent, check=True, timeout=300)
+            self.status_label.set_text(f"Created {archive_name}")
+        except Exception as exc:
+            self.status_label.set_text(f"Compress failed: {exc}")
+        self.reload()
+
+    def _dialog_shell(self, title, width=420):
+        win = Gtk.Window()
+        win.set_title(title)
+        win.set_transient_for(self)
+        win.set_modal(True)
+        win.set_decorated(False)
+        win.set_default_size(width, -1)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        root.add_css_class("dialog-root")
+        win.set_child(root)
+        lab = Gtk.Label(label=title, xalign=0)
+        lab.add_css_class("dialog-title")
+        root.append(lab)
+        return win, root
+
+    def prompt_text(self, title, initial, callback, accept_label="OK"):
+        win, box = self._dialog_shell(title)
+        entry = Gtk.Entry()
+        entry.add_css_class("dialog-entry")
+        entry.set_text(initial or "")
+        entry.select_region(0, -1)
+        box.append(entry)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row.set_halign(Gtk.Align.END)
+        cancel = Gtk.Button(label="Cancel")
+        cancel.add_css_class("dialog-button")
+        ok = Gtk.Button(label=accept_label)
+        ok.add_css_class("dialog-button")
+        row.append(cancel)
+        row.append(ok)
+        box.append(row)
+        def close(_b=None):
+            win.close()
+        def submit(_b=None):
+            val = entry.get_text()
+            win.close()
+            callback(val)
+        cancel.connect("clicked", close)
+        ok.connect("clicked", submit)
+        entry.connect("activate", submit)
+        key = Gtk.EventControllerKey()
+        key.connect("key-pressed", lambda _c, keyval, _kc, _st: (win.close(), True)[1] if keyval == Gdk.KEY_Escape else False)
+        win.add_controller(key)
+        win.present()
+        entry.grab_focus()
+
+    def show_info_dialog(self, entry):
+        path = entry["path"]
+        try:
+            st = os.stat(path)
+            kind = "Application" if entry.get("is_app") else ("Folder" if entry["dir"] else (os.path.splitext(path)[1][1:].upper() + " file" if os.path.splitext(path)[1] else "File"))
+            size = "—" if entry["dir"] else human_size(st.st_size)
+            perms = stat.filemode(st.st_mode)
+            modified = human_time(st.st_mtime)
+            created = human_time(st.st_ctime)
+            tags = ", ".join(self.tags_for(path)) or "None"
+            body = (f"Name: {entry['name']}\nKind: {kind}\nSize: {size}\n\n"
+                    f"Where: {os.path.dirname(path)}\nCreated: {created}\nModified: {modified}\n"
+                    f"Permissions: {perms}\nTags: {tags}")
+        except Exception as exc:
+            body = f"Could not read info: {exc}"
+        win, box = self._dialog_shell("Get Info", 500)
+        lab = Gtk.Label(label=body, xalign=0, yalign=0)
+        lab.add_css_class("dialog-body")
+        lab.set_selectable(False)
+        lab.set_wrap(True)
+        lab.set_max_width_chars(56)
+        box.append(lab)
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row.set_halign(Gtk.Align.END)
+        copy_btn = Gtk.Button(label="Copy Path")
+        copy_btn.add_css_class("dialog-button")
+        copy_btn.connect("clicked", lambda _b, p=path: self.copy_text(p))
+        close_btn = Gtk.Button(label="Close")
+        close_btn.add_css_class("dialog-button")
+        close_btn.connect("clicked", lambda _b: win.close())
+        row.append(copy_btn)
+        row.append(close_btn)
+        box.append(row)
+        win.present()
+
+    def _clicked_on_item(self, widget, x, y):
+        try:
+            picked = widget.pick(x, y, Gtk.PickFlags.DEFAULT)
+        except Exception:
+            picked = None
+        w = picked
+        while w is not None:
+            if hasattr(w, "entry"):
+                return True
+            try:
+                w = w.get_parent()
+            except Exception:
+                break
+        return False
+
+    def attach_empty_context_menu(self, widget):
+        gesture = Gtk.GestureClick.new()
+        gesture.set_button(3)
+        def on_pressed(g, n_press, x, y, w=widget):
+            if self._clicked_on_item(w, x, y):
+                return
+            self.show_context_menu(w, None, x, y)
+        gesture.connect("pressed", on_pressed)
+        widget.add_controller(gesture)
+
+    def select_widget_item(self, widget):
+        try:
+            if self.is_grid and isinstance(widget, Gtk.FlowBoxChild):
+                self.flowbox.select_child(widget)
+            elif not self.is_grid and isinstance(widget, Gtk.ListBoxRow):
+                self.listbox.select_row(widget)
+        except Exception:
+            pass
 
     def attach_context_menu(self, widget, entry):
         gesture = Gtk.GestureClick.new()
         gesture.set_button(3)
-        gesture.connect("pressed", lambda _g, _n, _x, _y, w=widget, e=entry: self.show_context_menu(w, e))
+        def on_pressed(_g, _n, x, y, w=widget, e=entry):
+            self.select_widget_item(w)
+            self.show_context_menu(w, e, x, y)
+        gesture.connect("pressed", on_pressed)
         widget.add_controller(gesture)
 
-    def show_context_menu(self, widget, entry):
+    def show_context_menu(self, widget, entry=None, px=None, py=None):
         pop = Gtk.Popover()
         pop.set_parent(widget)
         pop.set_has_arrow(True)
+        if px is not None and py is not None:
+            try:
+                rect = Gdk.Rectangle()
+                rect.x = int(px)
+                rect.y = int(py)
+                rect.width = 1
+                rect.height = 1
+                pop.set_pointing_to(rect)
+            except Exception:
+                pass
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         box.add_css_class("tag-menu")
-        title = Gtk.Label(label=entry["name"])
-        title.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-        title.set_max_width_chars(24)
-        title.add_css_class("tag-menu-title")
-        box.append(title)
-        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-        sep.set_margin_bottom(4)
-        box.append(sep)
-        def close_pop(p):
+        def close_pop(p=pop):
             try:
                 p.popdown()
                 p.unparent()
             except Exception:
                 pass
-
-        # Quick actions
-        open_btn = Gtk.Button()
-        open_btn.add_css_class("tag-menu-row")
-        open_hb = Gtk.Box(spacing=8)
-        open_lab = Gtk.Label(label="Open", xalign=0)
-        open_lab.set_hexpand(True)
-        open_lab.add_css_class("tag-menu-label")
-        open_hb.append(open_lab)
-        open_btn.set_child(open_hb)
-        open_btn.connect("clicked", lambda _b, p=pop, e=entry: (close_pop(p), self.open_entry(e)))
-        box.append(open_btn)
-
-        if not entry["path"].startswith(os.path.join(HOME, ".local", "share", "Trash")):
-            trash_btn = Gtk.Button()
-            trash_btn.add_css_class("tag-menu-row")
-            trash_hb = Gtk.Box(spacing=8)
-            trash_lab = Gtk.Label(label="Move to Trash", xalign=0)
-            trash_lab.set_hexpand(True)
-            trash_lab.add_css_class("tag-menu-label")
-            trash_hb.append(trash_lab)
-            trash_btn.set_child(trash_hb)
-            trash_btn.connect("clicked", lambda _b, p=pop, path=entry["path"]: (close_pop(p), self.move_to_trash(path)))
-            box.append(trash_btn)
-
-        tsep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-        tsep.set_margin_top(4); tsep.set_margin_bottom(4)
-        box.append(tsep)
-        tag_title = Gtk.Label(label="Tags", xalign=0)
-        tag_title.add_css_class("sidebar-title")
-        tag_title.set_margin_start(6)
-        box.append(tag_title)
-
-        current = set(self.tags_for(entry["path"]))
-        for tag, color in TAG_COLORS.items():
+        def sep():
+            s0 = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            s0.set_margin_top(4); s0.set_margin_bottom(4)
+            box.append(s0)
+        def section(text):
+            lab = Gtk.Label(label=text, xalign=0)
+            lab.add_css_class("menu-section")
+            box.append(lab)
+        def action(label, cb, disabled=False, checked=None):
             btn = Gtk.Button()
             btn.add_css_class("tag-menu-row")
             hb = Gtk.Box(spacing=8)
-            hb.append(make_color_dot(color, 12))
-            lab = Gtk.Label(label=tag, xalign=0)
+            lab = Gtk.Label(label=label, xalign=0)
             lab.set_hexpand(True)
             lab.add_css_class("tag-menu-label")
             hb.append(lab)
-            check = Gtk.Label(label="✓" if tag in current else "")
-            check.add_css_class("tag-menu-check")
-            hb.append(check)
+            if checked is not None:
+                chk = Gtk.Label(label="✓" if checked else "")
+                chk.add_css_class("tag-menu-check")
+                hb.append(chk)
             btn.set_child(hb)
-
-            def on_clicked(_b, t=tag, p=pop, path=entry["path"]):
-                try:
-                    p.popdown()
-                    p.unparent()
-                except Exception:
-                    pass
-                self.toggle_tag(path, t)
-
-            btn.connect("clicked", on_clicked)
+            btn.set_sensitive(not disabled)
+            btn.connect("clicked", lambda _b: (close_pop(), cb()))
             box.append(btn)
-        pop.set_child(box)
+            return btn
+
+        if entry is None:
+            can_paste = bool(self.clipboard_paths) and bool(self.current_path) and os.path.isdir(self.current_path)
+            section("NEW")
+            action("New Folder", self.create_new_folder)
+            action("New Text File", self.create_new_file)
+            action("Paste", lambda: self.paste_into(self.current_path), disabled=not can_paste)
+            sep()
+            section("VIEW")
+            action("As Icons", lambda: self.set_view(True), checked=self.is_grid)
+            action("As List", lambda: self.set_view(False), checked=not self.is_grid)
+            sep()
+            section("SORT BY")
+            action("Name", lambda: self.set_sort("name"), checked=self.sort_by == "name")
+            action("Date Modified", lambda: self.set_sort("date"), checked=self.sort_by == "date")
+            action("Size", lambda: self.set_sort("size"), checked=self.sort_by == "size")
+            action("Kind", lambda: self.set_sort("kind"), checked=self.sort_by == "kind")
+            action("Reverse Sort Order", self.toggle_sort_reverse, checked=self.sort_desc)
+            sep()
+            action("Show Hidden Files", self.toggle_hidden, checked=self.show_hidden)
+            action("Open in Terminal", lambda: self.open_terminal_at(self.current_path or HOME))
+            action("Copy Folder Path", lambda: self.copy_text(self.current_path or HOME))
+            action("Refresh", self.reload)
+        else:
+            title = Gtk.Label(label=entry["name"])
+            title.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            title.set_max_width_chars(28)
+            title.add_css_class("tag-menu-title")
+            box.append(title)
+            sep()
+            action("Open", lambda: self.open_entry(entry))
+            if entry["dir"]:
+                action("Open in Terminal", lambda: self.open_terminal_at(entry["path"]))
+            action("Get Info", lambda: self.show_info_dialog(entry))
+            sep()
+            action("Copy", lambda: self.copy_paths([entry["path"]], False))
+            action("Cut", lambda: self.copy_paths([entry["path"]], True))
+            if entry["dir"]:
+                action("Paste Into", lambda: self.paste_into(entry["path"]), disabled=not self.clipboard_paths)
+            action("Duplicate", lambda: self.duplicate_path(entry["path"]))
+            action("Rename…", lambda: self.rename_entry(entry))
+            action("Compress to ZIP", lambda: self.compress_path(entry))
+            if not entry["path"].startswith(os.path.join(HOME, ".local", "share", "Trash")):
+                action("Move to Trash", lambda: self.move_to_trash(entry["path"]))
+            sep()
+            action("Copy Path", lambda: self.copy_text(entry["path"]))
+            sep()
+            section("TAGS")
+            current = set(self.tags_for(entry["path"]))
+            for tag, color in TAG_COLORS.items():
+                btn = Gtk.Button()
+                btn.add_css_class("tag-menu-row")
+                hb = Gtk.Box(spacing=8)
+                hb.append(make_color_dot(color, 12))
+                lab = Gtk.Label(label=tag, xalign=0)
+                lab.set_hexpand(True)
+                lab.add_css_class("tag-menu-label")
+                hb.append(lab)
+                chk = Gtk.Label(label="✓" if tag in current else "")
+                chk.add_css_class("tag-menu-check")
+                hb.append(chk)
+                btn.set_child(hb)
+                btn.connect("clicked", lambda _b, t=tag: (close_pop(), self.toggle_tag(entry["path"], t)))
+                box.append(btn)
+        scroll = Gtk.ScrolledWindow()
+        scroll.add_css_class("tag-menu-scroll")
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_propagate_natural_width(True)
+        scroll.set_propagate_natural_height(True)
+        scroll.set_max_content_height(430)
+        scroll.set_child(box)
+        pop.set_child(scroll)
         pop.popup()
+
+    def set_sort(self, key):
+        if self.sort_by == key:
+            self.sort_desc = not self.sort_desc
+        else:
+            self.sort_by = key
+            self.sort_desc = False
+        self.reload()
+
+    def toggle_sort_reverse(self):
+        self.sort_desc = not self.sort_desc
+        self.reload()
+
+    def toggle_hidden(self):
+        self.show_hidden = not self.show_hidden
+        self.reload()
 
     def reload(self, keep_scroll=False):
         if not self.current_path and not self.active_tag:
@@ -1056,24 +1542,48 @@ class FinderWindow(Gtk.ApplicationWindow):
             child = Gtk.FlowBoxChild()
             child.add_css_class("grid-child")
             child.entry = entry
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            if entry.get("is_app"):
-                icon = make_app_icon(entry, 52)
-            elif entry["dir"]:
-                icon = make_folder_icon(entry)
+            is_app = bool(entry.get("is_app"))
+            if is_app:
+                child.add_css_class("app-child")
             else:
-                icon = make_file_icon(entry)
-            box.append(icon)
-            lab = Gtk.Label(label=entry["name"])
-            lab.add_css_class("grid-label")
-            lab.set_justify(Gtk.Justification.CENTER)
-            lab.set_max_width_chars(18)
-            lab.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-            lab.set_lines(2)
-            lab.set_wrap(True)
-            box.append(lab)
+                child.set_size_request(94, -1)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             tags = self.tags_for(entry["path"])
-            box.append(make_tag_dots(tags, 80, 9))
+            if is_app:
+                # Keep the Applications view layout as it was: larger app grid cells.
+                icon = make_app_icon(entry, 52)
+                box.append(icon)
+                lab = Gtk.Label(label=entry["name"])
+                lab.add_css_class("grid-label")
+                lab.set_justify(Gtk.Justification.CENTER)
+                lab.set_max_width_chars(18)
+                lab.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+                lab.set_lines(2)
+                lab.set_wrap(True)
+                box.append(lab)
+                box.append(make_tag_dots(tags, 80, 9))
+            else:
+                box.set_halign(Gtk.Align.CENTER)
+                if entry["dir"]:
+                    icon = make_folder_icon(entry)
+                else:
+                    icon = make_file_icon(entry)
+                tile = Gtk.Box()
+                tile.add_css_class("icon-tile")
+                tile.set_halign(Gtk.Align.CENTER)
+                tile.set_valign(Gtk.Align.CENTER)
+                tile.append(icon)
+                box.append(tile)
+                lab = Gtk.Label(label=grid_label_text(entry["name"]))
+                lab.add_css_class("grid-label")
+                lab.set_justify(Gtk.Justification.CENTER)
+                lab.set_xalign(0.5)
+                lab.set_halign(Gtk.Align.CENTER)
+                lab.set_max_width_chars(14)
+                lab.set_lines(2)
+                lab.set_wrap(False)
+                box.append(lab)
+                box.append(make_tag_dots(tags, 64, 9))
             tip = entry["path"]
             if tags:
                 tip += "\nTags: " + ", ".join(tags)
@@ -1160,7 +1670,7 @@ class FinderWindow(Gtk.ApplicationWindow):
             self.navigate(entry["path"], add_history=True)
         elif entry["path"].endswith(".desktop"):
             try:
-                app = Gio.DesktopAppInfo.new_from_filename(entry["path"])
+                app = DesktopAppInfo.new_from_filename(entry["path"])
                 if app is not None:
                     app.launch(None, None)
                     return

@@ -11,6 +11,9 @@ Personal Arch Linux desktop configuration built around Hyprland and
 - `Super+Z` Gemini answer for highlighted text, with screen-question fallback
 - Delayed lid handling: suspend only after the lid stays closed for 15 seconds
 - Kitty, Foot, Zsh, Fastfetch, Fuzzel, Rofi, Dunst, and related UI configs
+- Custom GTK4 macOS-style Finder default file manager with macOS folder icons,
+  SF Pro Display labels, drag-reorderable sidebar, and rich context menus
+- Quickshell glass UI with detailed resource popup and low-power Wi-Fi fix helper
 
 ## Install
 
