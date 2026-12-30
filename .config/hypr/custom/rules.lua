@@ -43,6 +43,8 @@ hl.window_rule({
 -- Glass surfaces use the exact same transparent + blur treatment as the bar.
 hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = true, xray = true, ignore_alpha = 0.0 })
 hl.layer_rule({ match = { namespace = "quickshell:(popup|sidebarLeft|sidebarRight|overview|workspaceOverview|notificationPopup)" }, blur = true, xray = true, ignore_alpha = 0.0 })
+-- Frosted backdrop behind password dialogs (only alive while a prompt is open).
+hl.layer_rule({ match = { namespace = "quickshell:polkit" }, blur = true, xray = true, ignore_alpha = 0.0 })
 
 -- Firefox: dark glass translucency with blur, matching the terminal/browser setup.
 hl.window_rule({

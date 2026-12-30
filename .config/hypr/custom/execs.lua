@@ -25,8 +25,13 @@ hl.on("hyprland.start", function ()
     -- USB automount (udiskie) -- shows USB devices in Nautilus
     hl.exec_cmd("udiskie --no-notify --smart-tray &")
 
-    -- Start polkit agent for mount/auth dialogs (Fedora path)
-    hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
+    -- Quickshell II's built-in agent + custom PolkitContent.qml own password
+    -- dialogs; don't race it with a second agent.
+    -- hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
+
+    -- Ricelin dynamic island (pill). Removable: kill watchdog/qs and drop
+    -- ~/.config/quickshell/pill, this line, and the copied ricelin scripts.
+    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/watchdog.sh pill")
 
     -- Default browser available on this machine
     hl.exec_cmd("xdg-settings set default-web-browser firefox.desktop 2>/dev/null || true")

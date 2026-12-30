@@ -40,3 +40,8 @@
 #PersonalToolbar { padding-bottom: 4px !important; }
 #sidebar-box, #sidebar-header, #sidebar { background-color: rgba(16, 16, 18, 0.82) !important; }
 toolbarseparator { opacity: 0.35 !important; }
+
+/* Never show the legacy menu bar when Option/Alt is pressed. */
+#toolbar-menubar {
+  display: none !important;
+}

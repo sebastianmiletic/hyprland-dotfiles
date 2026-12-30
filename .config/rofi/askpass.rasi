@@ -1,0 +1,67 @@
+* {
+    font: "Google Sans Flex 12";
+    background-color: transparent;
+    text-color: #f3f3f4;
+    border-color: transparent;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    location: center;
+    anchor: center;
+    width: 380px;
+    background-color: rgba(23, 23, 25, 94%);
+    border: 1px solid;
+    border-color: rgba(255, 255, 255, 9%);
+    border-radius: 20px;
+    padding: 22px 24px;
+}
+
+mainbox {
+    children: [ "icon-lock", "message", "inputbar" ];
+    spacing: 10px;
+    background-color: transparent;
+    padding: 0;
+}
+
+icon-lock {
+    expand: false;
+    horizontal-align: 0.0;
+    filename: "/home/seba/.config/quickshell/ii/assets/icons/auth-lock.svg";
+    size: 18px;
+    tint: #ffffff;
+}
+
+message {
+    background-color: transparent;
+    border: 0;
+    padding: 0;
+    text-color: #96969e;
+    horizontal-align: 0.5;
+    text-align: center;
+}
+
+inputbar {
+    children: [ "prompt", "entry" ];
+    background-color: rgba(255, 255, 255, 5%);
+    border: 1px solid;
+    border-color: rgba(255, 255, 255, 11%);
+    border-radius: 11px;
+    padding: 0 12px;
+    spacing: 10px;
+}
+
+prompt {
+    background-color: transparent;
+    text-color: #66666e;
+    padding: 0;
+}
+
+entry {
+    background-color: transparent;
+    text-color: #f3f3f4;
+    placeholder: "";
+    padding: 11px 0;
+}
