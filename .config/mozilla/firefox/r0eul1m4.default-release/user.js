@@ -51,8 +51,8 @@ user_pref("browser.tabs.remote.warmup.maxTabs", 0);
 user_pref("dom.ipc.processPrelaunch.fission.number", 0);
 user_pref("dom.ipc.keepProcessesAlive.web", 0);
 user_pref("image.mem.surfacecache.max_size_kb", 262144);
-user_pref("media.memory_cache_max_size", 8192);
-user_pref("media.memory_caches_combined_limit_kb", 131072);
+user_pref("media.memory_cache_max_size", 32768);
+user_pref("media.memory_caches_combined_limit_kb", 524288);
 user_pref("browser.tabs.min_inactive_duration_before_unload", 60000);
 
 // Restore the original transparent dark-glass look after Firefox account sign-in.

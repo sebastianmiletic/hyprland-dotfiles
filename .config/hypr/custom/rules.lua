@@ -78,3 +78,21 @@ hl.window_rule({
     no_blur = true,
     no_shadow = true
 })
+
+-- Astra control center: floating settings window.
+hl.window_rule({
+    match = {class = "^ai[.]astra[.]Control$"},
+    float = true,
+    center = true,
+    no_blur = false,
+    no_shadow = false
+})
+
+-- Fullscreen Firefox video: don't blur/translucent-composite every frame.
+hl.window_rule({
+    match = {class = "^(org[.]mozilla[.]firefox|firefox|firefox-esr|Firefox)$", fullscreen = true},
+    opacity = "1.0 override 1.0 override 1.0 override",
+    no_blur = true,
+    no_shadow = true,
+    border_size = 0
+})
