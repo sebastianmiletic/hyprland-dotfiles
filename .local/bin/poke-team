@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Minimal local shim for pocket-island: empty Pokémon team, no GitHub sync.
+case "${1:-estado}" in
+  estado) printf '{"equipo":[],"github":{},"tamano":6}\n' ;;
+  sync) printf '{"sucesos":[]}\n' ;;
+esac
+exit 0

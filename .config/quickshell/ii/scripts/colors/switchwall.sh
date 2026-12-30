@@ -170,9 +170,18 @@ start_wallpaper_fx() {
     read -r kind map line <<<"$election"
     [ -n "$kind" ] && [ -n "$map" ] || return 0
     if qs -c ii ipc call wallfx play "$old_path" "$new_path" "$kind" "$map" "${line:-$map}" >/dev/null 2>&1; then
-        # Give the Quickshell overlay time to decode the old/new textures
-        # (~130 ms) before the background underneath switches.
-        sleep 0.35
+        # Wait until the overlay has decoded both textures and is actually
+        # painting its first frame (phase=run). Switching the background path
+        # earlier made Background.qml reload asynchronously -> black flash
+        # before the WallpaperFx animation appeared.
+        for _ in $(seq 1 150); do
+            st="$(qs -c ii ipc call wallfx state 2>/dev/null | tr -d '\r\n')"
+            [ "$st" = "run" ] && break
+            [ "$st" = "idle" ] && break
+            sleep 0.02
+        done
+        # one frame so the overlay is composited above the old wallpaper
+        sleep 0.05
     fi
 }
 

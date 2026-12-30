@@ -12,10 +12,11 @@ set -u
 
 SRC="${1:-$HOME/Pictures/wallpapers}"
 DST="${2:-$HOME/.cache/wallpaper-thumbs}"
-# The hero card paints the image at about 720x548 physical px on the 1.6x
-# MacBook display. ImageMagick's '^' scales by COVERAGE so both sides are at
-# least as large as the requested box and thumbnails never look soft.
-GEOM="1067x600^"
+# The coverflow hero card paints the image at 874x406 px. ImageMagick's '^'
+# scales by COVERAGE (both sides end up >= the minimum, not <=), so no thumbnail
+# falls short and has to be enlarged: a 4:3 at "x500" came out 667 px wide and
+# looked soft. The small margin absorbs future tweaks to the card.
+GEOM="900x420^"
 JOBS=4
 
 command -v magick >/dev/null 2>&1 || exit 0
