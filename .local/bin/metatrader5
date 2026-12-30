@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+export WINEPREFIX="$HOME/.mt5"
+export WINEARCH=win64
+export WINEDEBUG=-all
+exec wine "C:\\Program Files\\MetaTrader 5\\terminal64.exe" "$@"

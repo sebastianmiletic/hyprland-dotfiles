@@ -16,6 +16,7 @@ LazyLoader {
     property color popupBorderColor: Appearance.colors.colLayer0Border
     property real popupRadius: Appearance.rounding.small
     property bool popupShadow: true
+    property bool centerOnScreen: false
 
     active: hoverTarget && hoverTarget.containsMouse
 
@@ -39,10 +40,15 @@ LazyLoader {
         exclusiveZone: 0
         margins {
             left: {
-                if (!Config.options.bar.vertical) return root.QsWindow?.mapFromItem(
-                    root.hoverTarget, 
-                    (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0
-                ).x;
+                if (!Config.options.bar.vertical) {
+                    if (root.centerOnScreen && popupWindow.screen) {
+                        return Math.max(0, Math.round((popupWindow.screen.width - popupWindow.implicitWidth) / 2));
+                    }
+                    return root.QsWindow?.mapFromItem(
+                        root.hoverTarget, 
+                        (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0
+                    ).x;
+                }
                 return Appearance.sizes.verticalBarWidth
             }
             top: {
@@ -82,6 +88,21 @@ LazyLoader {
             color: root.popupBackgroundColor
             radius: root.popupRadius
             children: [root.contentItem]
+
+            // Keep the popup content centred inside the glass background with
+            // equal padding on all sides instead of touching the left/top edge.
+            Binding {
+                target: root.contentItem
+                property: "x"
+                value: popupBackground.margin
+                when: root.contentItem !== null && root.contentItem !== undefined
+            }
+            Binding {
+                target: root.contentItem
+                property: "y"
+                value: popupBackground.margin
+                when: root.contentItem !== null && root.contentItem !== undefined
+            }
 
             border.width: root.popupBorderColor.a > 0 ? 1 : 0
             border.color: root.popupBorderColor

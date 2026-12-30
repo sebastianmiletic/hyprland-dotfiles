@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MetaTrader 5
+Comment=MetaTrader 5 trading terminal (Wine ARM64EC)
+Exec=/home/seba/.local/bin/metatrader5
+Icon=metatrader5
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=terminal64.exe

@@ -44,6 +44,24 @@ StyledPopup {
         if (pct < 10) return pct.toFixed(1) + "%";
         return Math.round(pct) + "%";
     }
+    function cpuRows() {
+        const rows = (root.stats.top_cpu || []).slice();
+        rows.sort((a, b) => (Number(b.cpu) || 0) - (Number(a.cpu) || 0));
+        return rows;
+    }
+    function ramRows() {
+        const m = root.stats.mem || {};
+        const rows = (root.stats.top_mem || []).map(x => ({
+            name: x.name,
+            mem_kb: Number(x.mem_kb) || 0
+        }));
+        const other = Number(m.other_processes_kb) || 0;
+        const system = Number(m.system_kb) || 0;
+        if (other > 0) rows.push({ name: "Other apps", mem_kb: other });
+        if (system > 0) rows.push({ name: "System & cache", mem_kb: system });
+        rows.sort((a, b) => b.mem_kb - a.mem_kb);
+        return rows;
+    }
     function memSummary() {
         const m = root.stats.mem || {};
         if (!m.total_kb) return "";
@@ -379,7 +397,7 @@ StyledPopup {
 
             SectionTitle { icon: "speed"; label: "TOP CPU" }
             Repeater {
-                model: root.stats.top_cpu || []
+                model: root.cpuRows()
                 delegate: ProcRow {
                     procName: modelData.name
                     value: root.cpuText(modelData.cpu)
@@ -391,24 +409,12 @@ StyledPopup {
 
             SectionTitle { icon: "memory"; label: "TOP RAM" }
             Repeater {
-                model: root.stats.top_mem || []
+                model: root.ramRows()
                 delegate: ProcRow {
                     procName: modelData.name
                     value: root.memPct(modelData.mem_kb)
                     meta: root.memText(modelData.mem_kb)
                 }
-            }
-            ProcRow {
-                visible: (root.stats.mem?.other_processes_kb ?? 0) > 0
-                procName: "Other apps"
-                value: root.memPct(root.stats.mem?.other_processes_kb ?? 0)
-                meta: root.memText(root.stats.mem?.other_processes_kb ?? 0)
-            }
-            ProcRow {
-                visible: (root.stats.mem?.system_kb ?? 0) > 0
-                procName: "System & cache"
-                value: root.memPct(root.stats.mem?.system_kb ?? 0)
-                meta: root.memText(root.stats.mem?.system_kb ?? 0)
             }
         }
     }

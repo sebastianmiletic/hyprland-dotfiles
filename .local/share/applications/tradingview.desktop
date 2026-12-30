@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=TradingView
+Comment=TradingView Desktop (FEX x86_64)
+Exec=/home/seba/.local/bin/tradingview --ozone-platform=x11 %U
+Icon=tradingview
+Terminal=false
+Categories=Finance;
+MimeType=x-scheme-handler/tradingview;
+StartupWMClass=tradingview

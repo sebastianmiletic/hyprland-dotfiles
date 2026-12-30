@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+export FEX_ROOTFS=/run/fex-emu/rootfs
+export LD_LIBRARY_PATH="/home/seba/.local/share/tradingview/x86libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec FEXBash -c 'exec /home/seba/.local/share/tradingview/tradingview --ozone-platform=x11 --no-sandbox --force-device-scale-factor=1.25 --disk-cache-size=67108864 --media-cache-size=16777216 --js-flags=--max-old-space-size=512 --renderer-process-limit=3 --disable-features=BackForwardCache,Prerender2,Translate,MediaRouter,OptimizationHints "$@"' -- "$@"

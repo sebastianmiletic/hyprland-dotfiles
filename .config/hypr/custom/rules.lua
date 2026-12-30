@@ -27,7 +27,7 @@ hl.window_rule({
 
 -- TradingView fills the usable workspace without changing its Wayland buffer scale.
 hl.window_rule({
-    match = {class = "^TradingView$", title = "^.+ / .*$"},
+    match = {class = "^(TradingView|tradingview)$"},
     maximize = true,
     border_size = 0
 })

@@ -49,3 +49,7 @@ export HYPRCURSOR_SIZE=24
 
 
 export PATH="$HOME/.local/bin:$PATH"
+
+# OpenFOAM v2512 (commented out to keep non-OpenFOAM shells light; use `openfoam <command>`)
+# If you want it in every shell, uncomment:
+# [ -f "$HOME/OpenFOAM/OpenFOAM-v2512/etc/bashrc" ] && source "$HOME/OpenFOAM/OpenFOAM-v2512/etc/bashrc" >/dev/null 2>&1

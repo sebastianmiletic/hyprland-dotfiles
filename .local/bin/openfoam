@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run any OpenFOAM command with the v2512 environment loaded.
+source /home/seba/OpenFOAM/OpenFOAM-v2512/etc/bashrc >/dev/null 2>&1
+if [ "$#" -eq 0 ]; then
+    exec bash -i
+fi
+exec "$@"

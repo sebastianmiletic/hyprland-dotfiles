@@ -16,7 +16,8 @@ from urllib.parse import urlparse, unquote
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gtk, Gio, GLib, Gdk, Pango, GObject
+gi.require_version("Graphene", "1.0")
+from gi.repository import Gtk, Gio, GLib, Gdk, Pango, GObject, Graphene
 try:
     gi.require_version("GioUnix", "2.0")
     from gi.repository import GioUnix
@@ -38,6 +39,7 @@ SIDEBAR_DEFAULTS = [
     {"label": "Coding", "path": os.path.join(HOME, "Coding"), "icon": "folder-symbolic"},
     {"label": "Trash", "path": os.path.join(HOME, ".local", "share", "Trash", "files"), "icon": "user-trash-symbolic"},
 ]
+COLORS_FILE = os.path.join(HOME, ".config", "finder", "colors.json")
 TAG_COLORS = {
     "Red": "#ff453a",
     "Orange": "#ff9f0a",
@@ -46,6 +48,25 @@ TAG_COLORS = {
     "Blue": "#0a84ff",
     "Purple": "#bf5af2",
     "Gray": "#8e8e93",
+}
+# Six folder/tag colours shown as dots in the bottom of the context menu.
+FOLDER_TAG_COLORS = {
+    "Blue": "#0a84ff",
+    "Orange": "#ff9f0a",
+    "Yellow": "#ffd60a",
+    "Green": "#30d158",
+    "Red": "#ff453a",
+    "Purple": "#bf5af2",
+}
+# Blue items appear first, then orange, then yellow, etc.
+COLOR_SORT_ORDER = ["Blue", "Orange", "Yellow", "Green", "Red", "Purple"]
+COLOR_ICON_MAP = {
+    "Blue": "blue",
+    "Orange": "orange",
+    "Yellow": "yellow",
+    "Green": "green",
+    "Red": "red",
+    "Purple": "violet",
 }
 
 FOLDER_ICON_DIR = os.path.join(HOME, ".local/share/finder/folder-icons")
@@ -144,11 +165,15 @@ button.toolbtn image { min-width: 18px; min-height: 18px; }
     min-height: 46px; color: #ececef;
 }
 .sidebar row:hover { background-color: rgba(255,255,255,0.08); }
-.sidebar row:selected { background-color: rgba(255,255,255,0.17); color: #ffffff; }
-.sidebar row.dragging { opacity: 0.55; }
-.sidebar row.drop-target { background-color: rgba(255,255,255,0.08); }
+.sidebar row:selected,
+.sidebar row.sidebar-active { background-color: rgba(255,255,255,0.17); color: #ffffff; }
+.sidebar row.dragging { opacity: 0.42; background-color: transparent; }
+.sidebar row.drop-above { box-shadow: inset 0 2px 0 #0a84ff; }
+.sidebar row.drop-below { box-shadow: inset 0 -2px 0 #0a84ff; }
+.sidebar row.drop-target { background-color: rgba(10,132,255,0.26); color: #ffffff; }
 .sidebar image { color: #b8b8be; }
-.sidebar row:selected image { color: #ffffff; }
+.sidebar row:selected image,
+.sidebar row.sidebar-active image { color: #ffffff; }
 .sidebar-tag-label { color: #e6e6eb; }
 .content { background-color: rgba(3, 3, 4, 0.16); }
 .sidebar-scroll, .content-scroll, .content-scroll > viewport { background: transparent; }
@@ -157,6 +182,12 @@ button.toolbtn image { min-width: 18px; min-height: 18px; }
 .icon-tile { padding: 4px; border-radius: 10px; background-color: transparent; }
 .grid-child:hover .icon-tile { background-color: rgba(255,255,255,0.07); }
 .grid-child:selected .icon-tile { background-color: rgba(255,255,255,0.18); }
+.grid-child.dragging { opacity: 0.42; }
+.grid-child.drop-hover .icon-tile {
+    background-color: rgba(10,132,255,0.32);
+    box-shadow: inset 0 0 0 2px rgba(122,180,255,0.95);
+}
+.app-child.dragging { opacity: 0.42; }
 .app-child { padding: 8px 6px 6px 6px; }
 .app-child:hover { background-color: rgba(255,255,255,0.055); }
 .app-child:selected { background-color: rgba(255,255,255,0.16); }
@@ -174,6 +205,11 @@ button.toolbtn image { min-width: 18px; min-height: 18px; }
 }
 .listbox row:hover { background-color: rgba(255,255,255,0.055); }
 .listbox row:selected { background-color: rgba(255,255,255,0.17); }
+.listbox row.dragging { opacity: 0.42; }
+.listbox row.drop-hover {
+    background-color: rgba(10,132,255,0.28);
+    box-shadow: inset 0 0 0 1.5px rgba(122,180,255,0.9);
+}
 .muted { color: #9a9aa0; font-size: 12px; }
 .statusbar {
     background-color: transparent;
@@ -186,12 +222,16 @@ button.toolbtn image { min-width: 18px; min-height: 18px; }
     color: #b8b8be; font-size: 11px; padding: 2px 5px; min-height: 20px;
 }
 .pathbutton:hover { background-color: rgba(255,255,255,0.09); color: #ffffff; }
-.search-entry {
+entry.search-entry {
     background-color: rgba(255,255,255,0.09);
-    color: #f2f2f7; border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.09);
-    min-height: 28px; padding: 0 8px;
+    background-image: none;
+    color: #f2f2f7; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.10);
+    min-height: 0; padding: 0 8px;
+    margin: 0;
 }
+entry.search-entry > text { min-height: 0; }
+entry.search-entry image { min-height: 16px; min-width: 16px; }
 .tag-menu { padding: 6px; min-width: 228px; background-color: rgba(30,30,34,0.98); font-family: "SF Pro Display"; }
 .tag-menu-scroll { background: transparent; }
 .tag-menu-scroll scrollbar { opacity: 0; min-width: 0; min-height: 0; }
@@ -219,6 +259,20 @@ button.tag-menu-row:disabled { color: #6f6f75; }
 .tag-menu-label { color: #ededf2; font-size: 13px; }
 .tag-menu-check { color: #ffffff; font-size: 12px; }
 .tag-pill { color: #e8e8ed; font-size: 12px; }
+.color-row { padding: 4px 6px 6px 6px; }
+button.color-dot-button {
+    background: transparent; background-image: none; border: none; box-shadow: none;
+    padding: 4px; margin: 0; min-width: 28px; min-height: 28px; border-radius: 999px;
+    outline: none;
+}
+button.color-dot-button:hover { background-color: rgba(255,255,255,0.12); }
+.drag-ghost {
+    background-color: rgba(36, 36, 42, 0.97);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 7px 12px 7px 9px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.48);
+}
+.drag-ghost-label { color: #f6f6f9; font-size: 13px; font-weight: 600; font-family: "SF Pro Display"; }
 """
 
 
@@ -326,7 +380,7 @@ def draw_tag_dots(cr, colors, w, h):
         x += gap
 
 
-def grid_label_text(name, width=14):
+def grid_label_text(name, width=13):
     name = (name or "").strip() or (name or "")
     if len(name) <= width:
         return name
@@ -382,14 +436,45 @@ def make_color_dot(color, size=12):
     return da
 
 
-def folder_color_for(name):
+def make_color_swatch(color, active=False, size=20):
+    da = Gtk.DrawingArea()
+    da.set_content_width(size)
+    da.set_content_height(size)
+    da.set_valign(Gtk.Align.CENTER)
+    da.set_halign(Gtk.Align.CENTER)
+
+    def draw(a, cr, w, h, c=color, is_active=active):
+        if is_active:
+            cr.set_source_rgba(1, 1, 1, 0.95)
+            cr.arc(w / 2.0, h / 2.0, min(w, h) * 0.47, 0, 2 * math.pi)
+            cr.set_line_width(1.8)
+            cr.stroke()
+            cr.set_source_rgba(*hex_to_rgba(c))
+            cr.arc(w / 2.0, h / 2.0, min(w, h) * 0.34, 0, 2 * math.pi)
+            cr.fill()
+        else:
+            cr.set_source_rgba(*hex_to_rgba(c))
+            cr.arc(w / 2.0, h / 2.0, min(w, h) * 0.38, 0, 2 * math.pi)
+            cr.fill()
+
+    da.set_draw_func(draw)
+    return da
+
+
+def folder_color_for(name, color=None):
+    if color:
+        return color
     if name in FOLDER_COLOR_OVERRIDES:
         return FOLDER_COLOR_OVERRIDES[name]
-    return FOLDER_COLORS[zlib.crc32(str(name).encode("utf-8", "ignore")) % len(FOLDER_COLORS)]
+    return "orange"
 
 
-def make_folder_icon(entry, width=68, height=60, glyph_size=26):
-    color = folder_color_for(entry.get("name", ""))
+def folder_icon_name_for_tag(color_name):
+    return COLOR_ICON_MAP.get(color_name, "orange")
+
+
+def make_folder_icon(entry, width=68, height=60, glyph_size=26, color=None):
+    color = folder_color_for(entry.get("name", ""), color)
     path = os.path.join(FOLDER_ICON_DIR, color + ".png")
     if os.path.exists(path):
         img = Gtk.Image.new_from_file(path)
@@ -457,16 +542,33 @@ class FinderWindow(Gtk.ApplicationWindow):
         self._loading = False
         self.active_tag = None
         self.tags = self.load_tags()
+        self.colors = self.load_colors()
+        for _p, _c in self.colors.items():
+            self.tags.setdefault(_p, [_c])
         self.clipboard_paths = []
         self.clipboard_cut = False
         self.show_hidden = False
         self.sort_by = "name"
         self.sort_desc = False
         self.sidebar_order = self.load_sidebar_order()
+        self._drag_ghost = None
+        self._ghost_size = (160, 40)
+        self._item_drag_widget = None
+        self._item_drag_entry = None
+        self._item_drop_target = None
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         root.add_css_class("root")
-        self.set_child(root)
+        self.overlay = Gtk.Overlay()
+        self.overlay.set_child(root)
+        self.set_child(self.overlay)
+        self.ghost_layer = Gtk.Fixed()
+        self.ghost_layer.set_halign(Gtk.Align.FILL)
+        self.ghost_layer.set_valign(Gtk.Align.FILL)
+        self.ghost_layer.set_hexpand(True)
+        self.ghost_layer.set_vexpand(True)
+        self.ghost_layer.set_can_target(False)
+        self.overlay.add_overlay(self.ghost_layer)
 
         # ---------- Toolbar ----------
         toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -501,7 +603,9 @@ class FinderWindow(Gtk.ApplicationWindow):
         self.search = Gtk.SearchEntry()
         self.search.add_css_class("search-entry")
         self.search.set_placeholder_text("Search")
-        self.search.set_size_request(190, -1)
+        self.search.set_size_request(190, 32)
+        self.search.set_valign(Gtk.Align.CENTER)
+        self.search.set_hexpand(False)
         self.search.connect("search-changed", lambda _e: self.reload(keep_scroll=True))
         toolbar.append(self.search)
 
@@ -520,9 +624,9 @@ class FinderWindow(Gtk.ApplicationWindow):
         body.append(sidebar_scroll)
 
         self.sidebar_list = Gtk.ListBox()
-        self.sidebar_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.sidebar_list.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.sidebar_list.set_activate_on_single_click(False)
         self.sidebar_list.add_css_class("sidebar")
-        self.sidebar_list.connect("row-selected", self.on_sidebar_selected)
         sidebar.append(self.sidebar_list)
 
         self.sidebar_rows = []
@@ -609,21 +713,90 @@ class FinderWindow(Gtk.ApplicationWindow):
         os.replace(tmp, TAGS_FILE)
 
     def tags_for(self, path):
-        return self.tags.get(os.path.abspath(path), [])
+        color_name = self.colors.get(os.path.abspath(path))
+        return [color_name] if color_name else []
 
     def toggle_tag(self, path, tag):
+        self.set_color(path, tag)
+
+    def load_colors(self):
+        data = {}
+        try:
+            with open(COLORS_FILE, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            if isinstance(raw, dict):
+                for path, color in raw.items():
+                    if isinstance(path, str) and color in FOLDER_TAG_COLORS:
+                        data[os.path.abspath(path)] = color
+        except Exception:
+            pass
+        if not data:
+            # Migrate any existing tags to single folder/file colors.
+            for path, tags in getattr(self, "tags", {}).items():
+                for tag in tags:
+                    if tag in FOLDER_TAG_COLORS:
+                        data[os.path.abspath(path)] = tag
+                        break
+        return data
+
+    def save_colors(self):
+        try:
+            os.makedirs(os.path.dirname(COLORS_FILE), exist_ok=True)
+            tmp = COLORS_FILE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.colors, f, indent=2, sort_keys=True)
+            os.replace(tmp, COLORS_FILE)
+        except Exception:
+            pass
+
+    def color_for(self, path):
+        try:
+            return self.colors.get(os.path.abspath(path))
+        except Exception:
+            return None
+
+    def set_color(self, path, color_name):
+        if color_name not in FOLDER_TAG_COLORS:
+            return
         path = os.path.abspath(path)
-        cur = list(self.tags.get(path, []))
-        if tag in cur:
-            cur.remove(tag)
-        else:
-            cur.append(tag)
-        if cur:
-            self.tags[path] = cur
-        else:
-            self.tags.pop(path, None)
+        self.colors[path] = color_name
+        self.tags[path] = [color_name]
+        self.save_colors()
         self.save_tags()
         self.reload()
+
+    def folder_icon_color(self, entry):
+        color_name = self.color_for(entry["path"])
+        if color_name:
+            return folder_icon_name_for_tag(color_name)
+        return "orange"
+
+    def color_sort_rank(self, entry):
+        color_name = self.color_for(entry["path"])
+        if not color_name and entry.get("dir"):
+            color_name = "Orange"
+        if color_name in COLOR_SORT_ORDER:
+            return COLOR_SORT_ORDER.index(color_name)
+        return len(COLOR_SORT_ORDER)
+
+    def _migrate_meta(self, old, new):
+        old = os.path.abspath(old)
+        new = os.path.abspath(new)
+        for store in (self.colors, self.tags):
+            for k in list(store.keys()):
+                if k == old or k.startswith(old + os.sep):
+                    store[new + k[len(old):]] = store.pop(k)
+        self.save_colors()
+        self.save_tags()
+
+    def _remove_meta(self, path):
+        path = os.path.abspath(path)
+        for store in (self.colors, self.tags):
+            for k in list(store.keys()):
+                if k == path or k.startswith(path + os.sep):
+                    store.pop(k, None)
+        self.save_colors()
+        self.save_tags()
 
     # ---------- UI helpers ----------
     def make_toolbtn(self, icon, tooltip, cb):
@@ -637,6 +810,98 @@ class FinderWindow(Gtk.ApplicationWindow):
         b.set_tooltip_text(tooltip)
         b.connect("clicked", lambda _w: cb())
         return b
+
+    # ---------- Drag visuals ----------
+    def _remove_ghost(self):
+        if self._drag_ghost is not None:
+            try:
+                self.ghost_layer.remove(self._drag_ghost)
+            except Exception:
+                pass
+            self._drag_ghost = None
+
+    def _ghost_icon(self, icon_name=None, entry=None, color_name=None):
+        if icon_name:
+            img = Gtk.Image.new_from_icon_name(icon_name)
+            img.set_pixel_size(20)
+            img.set_valign(Gtk.Align.CENTER)
+            return img
+        if entry is not None:
+            if entry.get("is_app"):
+                return make_app_icon(entry, 30)
+            if entry.get("dir"):
+                icon_color = folder_icon_name_for_tag(color_name) if color_name else "orange"
+                return make_folder_icon(entry, 38, 36, 16, color=icon_color)
+            img = make_file_icon(entry)
+            img.set_pixel_size(28)
+            return img
+        return Gtk.Image.new_from_icon_name("text-x-generic-symbolic")
+
+    def _show_ghost(self, x, y, label, icon_name=None, entry=None, color_name=None):
+        self._remove_ghost()
+        ghost = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        ghost.add_css_class("drag-ghost")
+        ghost.set_halign(Gtk.Align.START)
+        ghost.set_valign(Gtk.Align.START)
+        ghost.set_can_target(False)
+        ghost.append(self._ghost_icon(icon_name=icon_name, entry=entry, color_name=color_name))
+        lab = Gtk.Label(label=label)
+        lab.add_css_class("drag-ghost-label")
+        lab.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        lab.set_max_width_chars(28)
+        ghost.append(lab)
+        self.ghost_layer.put(ghost, 0, 0)
+        try:
+            w = ghost.measure(Gtk.Orientation.HORIZONTAL, -1).natural
+            h = ghost.measure(Gtk.Orientation.VERTICAL, -1).natural
+            self._ghost_size = (max(70, w), max(32, h))
+        except Exception:
+            self._ghost_size = (170, 40)
+        ghost.set_size_request(*self._ghost_size)
+        self._drag_ghost = ghost
+        self._move_ghost(x, y)
+
+    def _move_ghost(self, x, y):
+        ghost = self._drag_ghost
+        if ghost is None:
+            return
+        gw, gh = self._ghost_size
+        max_w = max(0, self.overlay.get_width() - gw)
+        max_h = max(0, self.overlay.get_height() - gh)
+        px = int(x + 14)
+        py = int(y + 16)
+        if px > max_w:
+            px = max(0, int(x - gw - 12))
+        px = max(0, min(px, max_w))
+        py = max(0, min(py, max_h))
+        self.ghost_layer.move(ghost, px, py)
+
+    def _point_in_overlay(self, widget, x, y):
+        try:
+            pt = Graphene.Point()
+            pt.init(float(x), float(y))
+            ok, out = widget.compute_point(self.overlay, pt)
+            if ok and out is not None:
+                return float(out.x), float(out.y)
+        except Exception:
+            pass
+        return None
+
+    def _rect_in_overlay(self, widget):
+        try:
+            ok, rect = widget.compute_bounds(self.overlay)
+            if ok and rect is not None:
+                return (rect.get_x(), rect.get_y(), rect.get_width(), rect.get_height())
+        except Exception:
+            pass
+        return None
+
+    @staticmethod
+    def _rect_contains(rect, x, y):
+        if not rect:
+            return False
+        rx, ry, rw, rh = rect
+        return rx <= x <= rx + rw and ry <= y <= ry + rh
 
     def load_sidebar_order(self):
         defaults = [s["label"] for s in SIDEBAR_DEFAULTS]
@@ -668,13 +933,19 @@ class FinderWindow(Gtk.ApplicationWindow):
         self.sidebar_rows = []
         self.tag_rows = []
         specs = {s["label"]: s for s in SIDEBAR_DEFAULTS}
+        last_sep = False
         for label in self.sidebar_order:
             spec = specs.get(label)
             if spec is None:
                 continue
+            if label == "Documents" and not last_sep:
+                self.add_sidebar_separator()
+                last_sep = True
             row = self.add_sidebar_row(spec)
+            last_sep = False
             if label == "Recents":
                 self.add_sidebar_separator()
+                last_sep = True
         self._loading = False
 
     def add_sidebar_separator(self):
@@ -711,14 +982,49 @@ class FinderWindow(Gtk.ApplicationWindow):
         row.set_child(box)
         row.sidebar_path = path if "://" in path else os.path.normpath(path)
         row.sidebar_label = label
+        row.sidebar_icon = icon
+        click = Gtk.GestureClick.new()
+        click.set_button(Gdk.BUTTON_PRIMARY)
+        click.connect("released", self._sidebar_click_released, row)
+        row.add_controller(click)
         self.attach_sidebar_dnd(row)
         self.sidebar_list.append(row)
         self.sidebar_rows.append(row)
         return row
 
+    def _sidebar_click_released(self, _gesture, _n_press, _x, _y, row):
+        if getattr(self, "_sidebar_drag_row", None) is row:
+            return
+        if time.monotonic() - getattr(self, "_sidebar_drag_guard", 0.0) < 0.35:
+            return
+        self.activate_sidebar_row(row)
+
+    def _set_active_sidebar_row(self, row=None):
+        for r in self.sidebar_rows:
+            r.remove_css_class("sidebar-active")
+        if row is not None:
+            row.add_css_class("sidebar-active")
+
+    def activate_sidebar_row(self, row):
+        if row is None:
+            return
+        if hasattr(row, "tag_name"):
+            self.active_tag = row.tag_name
+            self._set_active_sidebar_row(row)
+            self.reload()
+            self.update_chrome()
+            return
+        if not hasattr(row, "sidebar_path"):
+            return
+        self.active_tag = None
+        self._set_active_sidebar_row(row)
+        self.navigate(row.sidebar_path, add_history=True)
+
     def _clear_sidebar_drop_marks(self):
         for r in self.sidebar_rows:
             r.remove_css_class("drop-target")
+            r.remove_css_class("drop-above")
+            r.remove_css_class("drop-below")
 
     def attach_sidebar_dnd(self, row):
         gesture = Gtk.GestureDrag.new()
@@ -735,30 +1041,42 @@ class FinderWindow(Gtk.ApplicationWindow):
         alloc = row.get_allocation()
         return alloc.y + alloc.height / 2.0
 
-    def _sidebar_drag_begin(self, _gesture, _start_x, _start_y, row):
+    def _sidebar_drag_begin(self, _gesture, start_x, start_y, row):
         self._sidebar_drag_row = row
+        self._sidebar_drag_start_xy = (start_x, start_y)
         self._sidebar_drag_start = self.sidebar_order.index(row.sidebar_label)
         self._sidebar_drag_dest = self._sidebar_drag_start
         self._sidebar_drag_center = self._sidebar_row_center(row)
         row.add_css_class("dragging")
+        pt = self._point_in_overlay(row, start_x, start_y)
+        if pt is not None:
+            self._show_ghost(pt[0], pt[1], row.sidebar_label, icon_name=getattr(row, "sidebar_icon", "folder-symbolic"))
 
     def _sidebar_drag_update(self, gesture, dx, dy, row):
         if getattr(self, "_sidebar_drag_row", None) is not row:
             return
+        sx, sy = getattr(self, "_sidebar_drag_start_xy", (0, 0))
+        pt = self._point_in_overlay(row, sx + dx, sy + dy)
+        if pt is not None:
+            self._move_ghost(pt[0], pt[1])
         ptr_y = self._sidebar_drag_center + dy
         target = 0
         for r in self.sidebar_rows:
             if r is row:
                 continue
             center = self._sidebar_row_center(r)
-            if ptr_y > center:
+            if center < ptr_y:
                 target += 1
         self._sidebar_drag_dest = max(0, min(len(self.sidebar_order) - 1, target))
         self._clear_sidebar_drop_marks()
         if self._sidebar_drag_dest != self._sidebar_drag_start:
-            dest_row = next((r for r in self.sidebar_rows if r.sidebar_label == self.sidebar_order[self._sidebar_drag_dest]), None)
-            if dest_row is not None and dest_row is not row:
-                dest_row.add_css_class("drop-target")
+            others = [r for r in self.sidebar_rows if r is not row]
+            if others:
+                if self._sidebar_drag_dest < len(others):
+                    others[self._sidebar_drag_dest].add_css_class("drop-above")
+                else:
+                    others[-1].add_css_class("drop-below")
+            self.status_label.set_text(f"Move {row.sidebar_label} — release to drop")
 
     def _sidebar_drag_end(self, gesture, dx, dy, row):
         if getattr(self, "_sidebar_drag_row", None) is not row:
@@ -766,30 +1084,29 @@ class FinderWindow(Gtk.ApplicationWindow):
         # Recompute final target in case drag-end arrived without last update.
         self._sidebar_drag_update(gesture, dx, dy, row)
         self._clear_sidebar_drop_marks()
+        self._remove_ghost()
         row.remove_css_class("dragging")
         start = self._sidebar_drag_start
         dest = self._sidebar_drag_dest
         self._sidebar_drag_row = None
         if dest != start:
+            self._sidebar_drag_guard = time.monotonic()
             label = self.sidebar_order.pop(start)
             self.sidebar_order.insert(dest, label)
             self.save_sidebar_order()
             self.build_sidebar()
             self.reload()
             self.status_label.set_text("Sidebar order saved")
+        elif abs(dx) < 20 and abs(dy) < 20:
+            # Treat an accidental tiny drag as a normal click so navigation is instant.
+            self.activate_sidebar_row(row)
+        else:
+            self.status_label.set_text("")
 
     def on_sidebar_selected(self, _lb, row):
         if row is None or self._loading:
             return
-        if hasattr(row, "tag_name"):
-            self.active_tag = row.tag_name
-            self.reload()
-            self.update_chrome()
-            return
-        if not hasattr(row, "sidebar_path"):
-            return
-        self.active_tag = None
-        self.navigate(row.sidebar_path, add_history=True)
+        self.activate_sidebar_row(row)
 
     def selected_entry(self):
         if self.is_grid:
@@ -826,17 +1143,67 @@ class FinderWindow(Gtk.ApplicationWindow):
         self.reload()
 
     def move_to_trash(self, path):
+        self.move_paths_to_trash([path])
+
+    def move_paths_to_trash(self, paths):
+        trash_root = os.path.join(HOME, ".local", "share", "Trash", "files")
+        paths = [os.path.abspath(p) for p in paths if os.path.lexists(p) and not os.path.abspath(p).startswith(trash_root)]
+        if not paths:
+            return
         try:
-            res = subprocess.run(["gio", "trash", path], capture_output=True, text=True, timeout=10)
+            res = subprocess.run(["gio", "trash", *paths], capture_output=True, text=True, timeout=30)
             if res.returncode != 0:
                 self.status_label.set_text(f"Cannot move to Trash: {res.stderr.strip()}")
                 return
         except Exception as exc:
             self.status_label.set_text(f"Cannot move to Trash: {exc}")
             return
-        self.tags.pop(os.path.abspath(path), None)
-        self.save_tags()
+        for path in paths:
+            self._remove_meta(path)
         self.reload()
+        self.status_label.set_text(f"Moved {len(paths)} item(s) to Trash")
+
+    def move_paths_to_dir(self, paths, dest_dir, label=None):
+        if not dest_dir:
+            return
+        dest_abs = os.path.abspath(dest_dir)
+        if not os.path.isdir(dest_abs):
+            self.status_label.set_text("Destination folder no longer exists")
+            return
+        moved = 0
+        errors = []
+        already = 0
+        for src in paths:
+            if not os.path.lexists(src):
+                continue
+            src_abs = os.path.abspath(src)
+            parent = os.path.dirname(src_abs)
+            if parent == dest_abs:
+                already += 1
+                continue
+            if os.path.isdir(src_abs) and not os.path.islink(src_abs):
+                if dest_abs == src_abs or dest_abs.startswith(src_abs + os.sep):
+                    errors.append("Cannot move a folder into itself")
+                    continue
+            base = os.path.basename(src_abs.rstrip(os.sep)) or "item"
+            name = self._unique_name(dest_abs, base)
+            target = os.path.join(dest_abs, name)
+            try:
+                shutil.move(src_abs, target)
+                self._migrate_meta(src_abs, target)
+                moved += 1
+            except Exception as exc:
+                errors.append(str(exc))
+        self.reload()
+        dest_label = label or os.path.basename(dest_abs) or "folder"
+        if errors:
+            self.status_label.set_text("Move failed: " + errors[0])
+        elif moved:
+            self.status_label.set_text(f"Moved {moved} item(s) to {dest_label}")
+        elif already:
+            self.status_label.set_text(f"Already in {dest_label}")
+        else:
+            self.status_label.set_text("Nothing moved")
 
     def on_close(self):
         self.close()
@@ -1120,6 +1487,14 @@ class FinderWindow(Gtk.ApplicationWindow):
                     kind = os.path.splitext(e["name"])[1].lower() or "file"
                 return (kind, e["name"].casefold())
             return e["name"].casefold()
+        if self.sort_by == "name":
+            # Blue appears first, then orange, then yellow, then the rest.
+            # Untagged files follow all colored folders/items alphabetically.
+            def color_name_key(e):
+                rank = self.color_sort_rank(e)
+                dir_rank = 0 if e["dir"] else 1
+                return (rank, dir_rank, e["name"].casefold())
+            return sorted(out, key=color_name_key, reverse=self.sort_desc)
         dirs = sorted([e for e in out if e["dir"]], key=sort_key, reverse=self.sort_desc)
         files = sorted([e for e in out if not e["dir"]], key=sort_key, reverse=self.sort_desc)
         return dirs + files
@@ -1237,10 +1612,7 @@ class FinderWindow(Gtk.ApplicationWindow):
                 return
             try:
                 os.rename(old, dest)
-                for k in list(self.tags.keys()):
-                    if k == old or k.startswith(old + os.sep):
-                        self.tags[dest + k[len(old):]] = self.tags.pop(k)
-                self.save_tags()
+                self._migrate_meta(old, dest)
                 self.reload()
             except Exception as exc:
                 self.status_label.set_text(f"Rename failed: {exc}")
@@ -1324,10 +1696,14 @@ class FinderWindow(Gtk.ApplicationWindow):
             perms = stat.filemode(st.st_mode)
             modified = human_time(st.st_mtime)
             created = human_time(st.st_ctime)
-            tags = ", ".join(self.tags_for(path)) or "None"
+            color_name = self.color_for(path)
+            if not color_name and entry["dir"]:
+                color_name = "Orange (default)"
+            if not color_name:
+                color_name = "None"
             body = (f"Name: {entry['name']}\nKind: {kind}\nSize: {size}\n\n"
                     f"Where: {os.path.dirname(path)}\nCreated: {created}\nModified: {modified}\n"
-                    f"Permissions: {perms}\nTags: {tags}")
+                    f"Permissions: {perms}\nColor: {color_name}")
         except Exception as exc:
             body = f"Could not read info: {exc}"
         win, box = self._dialog_shell("Get Info", 500)
@@ -1364,6 +1740,126 @@ class FinderWindow(Gtk.ApplicationWindow):
             except Exception:
                 break
         return False
+
+    # ---------- File/folder drag-and-drop ----------
+    def attach_item_drag(self, widget, entry):
+        if entry.get("is_app"):
+            return
+        gesture = Gtk.GestureDrag.new()
+        gesture.set_button(Gdk.BUTTON_PRIMARY)
+        gesture.connect("drag-begin", self._item_drag_begin, widget, entry)
+        gesture.connect("drag-update", self._item_drag_update, widget, entry)
+        gesture.connect("drag-end", self._item_drag_end, widget, entry)
+        widget.add_controller(gesture)
+
+    def _item_drag_begin(self, gesture, start_x, start_y, widget, entry):
+        if self.active_tag or self.current_view == "recents":
+            return
+        self.select_widget_item(widget)
+        self._item_drag_widget = widget
+        self._item_drag_entry = entry
+        self._item_drag_start = (start_x, start_y)
+        self._item_drop_target = None
+        self._item_drag_old_status = self.status_label.get_text()
+        widget.add_css_class("dragging")
+        pt = self._point_in_overlay(widget, start_x, start_y)
+        if pt is not None:
+            self._show_ghost(pt[0], pt[1], entry["name"], entry=entry,
+                             color_name=self.color_for(entry["path"]))
+
+    def _clear_item_drop_marks(self):
+        for e in self.entries:
+            for key in ("_grid_widget", "_list_widget"):
+                w = e.get(key)
+                if w is not None:
+                    try:
+                        w.remove_css_class("drop-hover")
+                    except Exception:
+                        pass
+        for r in self.sidebar_rows:
+            r.remove_css_class("drop-target")
+
+    def _find_item_drop_target(self, x, y, entry, source_widget):
+        # Sidebar destinations first (Home, Downloads, Desktop, Documents, Coding, Trash).
+        for row in self.sidebar_rows:
+            label = getattr(row, "sidebar_label", None)
+            path = getattr(row, "sidebar_path", None)
+            if not label or not path:
+                continue
+            if label in ("Recents", "Applications"):
+                continue
+            if label == "Trash":
+                dest_path = os.path.join(HOME, ".local", "share", "Trash", "files")
+                if self._rect_contains(self._rect_in_overlay(row), x, y):
+                    return ("trash", row, dest_path, "Trash")
+                continue
+            if "://" in path or not os.path.isdir(path):
+                continue
+            src_parent = os.path.dirname(os.path.abspath(entry["path"]))
+            if os.path.abspath(path) == src_parent:
+                continue
+            if self._rect_contains(self._rect_in_overlay(row), x, y):
+                return ("sidebar", row, path, label)
+        # Folder icons/rows in the current view.
+        src_abs = os.path.abspath(entry["path"])
+        for e in self.entries:
+            if not e.get("dir") or e.get("is_app"):
+                continue
+            target_abs = os.path.abspath(e["path"])
+            if target_abs == src_abs:
+                continue
+            if os.path.isdir(src_abs) and not os.path.islink(src_abs) and target_abs.startswith(src_abs + os.sep):
+                continue
+            w = e.get("_grid_widget") if self.is_grid else e.get("_list_widget")
+            if w is None or not w.get_mapped() or w is source_widget:
+                continue
+            if self._rect_contains(self._rect_in_overlay(w), x, y):
+                return ("folder", w, e["path"], e["name"])
+        return None
+
+    def _item_drag_update(self, gesture, dx, dy, widget, entry):
+        if getattr(self, "_item_drag_widget", None) is not widget:
+            return
+        sx, sy = getattr(self, "_item_drag_start", (0, 0))
+        pt = self._point_in_overlay(widget, sx + dx, sy + dy)
+        if pt is None:
+            pt = (0, 0)
+        self._move_ghost(pt[0], pt[1])
+        target = self._find_item_drop_target(pt[0], pt[1], entry, widget)
+        if target is None:
+            self._clear_item_drop_marks()
+            if self._item_drop_target is not None:
+                self.status_label.set_text(getattr(self, "_item_drag_old_status", ""))
+            self._item_drop_target = None
+            return
+        if self._item_drop_target is target:
+            return
+        self._clear_item_drop_marks()
+        if target[0] in ("sidebar", "trash"):
+            target[1].add_css_class("drop-target")
+            self.status_label.set_text(f"Move “{entry['name']}” to {target[3]}")
+        else:
+            target[1].add_css_class("drop-hover")
+            self.status_label.set_text(f"Move “{entry['name']}” into “{target[3]}”")
+        self._item_drop_target = target
+
+    def _item_drag_end(self, gesture, dx, dy, widget, entry):
+        if getattr(self, "_item_drag_widget", None) is not widget:
+            return
+        self._item_drag_update(gesture, dx, dy, widget, entry)
+        target = self._item_drop_target
+        self._clear_item_drop_marks()
+        self._remove_ghost()
+        widget.remove_css_class("dragging")
+        self._item_drag_widget = None
+        self._item_drop_target = None
+        if target is not None:
+            if target[0] == "trash":
+                self.move_paths_to_trash([entry["path"]])
+            else:
+                self.move_paths_to_dir([entry["path"]], target[2], label=target[3])
+        else:
+            self.status_label.set_text(getattr(self, "_item_drag_old_status", ""))
 
     def attach_empty_context_menu(self, widget):
         gesture = Gtk.GestureClick.new()
@@ -1487,29 +1983,27 @@ class FinderWindow(Gtk.ApplicationWindow):
             sep()
             action("Copy Path", lambda: self.copy_text(entry["path"]))
             sep()
-            section("TAGS")
-            current = set(self.tags_for(entry["path"]))
-            for tag, color in TAG_COLORS.items():
+            section("COLOR")
+            color_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
+            color_row.add_css_class("color-row")
+            current_color = self.color_for(entry["path"])
+            if not current_color and entry["dir"]:
+                current_color = "Orange"
+            for color_name in COLOR_SORT_ORDER:
                 btn = Gtk.Button()
-                btn.add_css_class("tag-menu-row")
-                hb = Gtk.Box(spacing=8)
-                hb.append(make_color_dot(color, 12))
-                lab = Gtk.Label(label=tag, xalign=0)
-                lab.set_hexpand(True)
-                lab.add_css_class("tag-menu-label")
-                hb.append(lab)
-                chk = Gtk.Label(label="✓" if tag in current else "")
-                chk.add_css_class("tag-menu-check")
-                hb.append(chk)
-                btn.set_child(hb)
-                btn.connect("clicked", lambda _b, t=tag: (close_pop(), self.toggle_tag(entry["path"], t)))
-                box.append(btn)
+                btn.add_css_class("color-dot-button")
+                btn.set_tooltip_text(color_name)
+                btn.set_child(make_color_swatch(FOLDER_TAG_COLORS[color_name],
+                                               active=(color_name == current_color), size=20))
+                btn.connect("clicked", lambda _b, c=color_name, p=entry["path"]: (close_pop(), self.set_color(p, c)))
+                color_row.append(btn)
+            box.append(color_row)
         scroll = Gtk.ScrolledWindow()
         scroll.add_css_class("tag-menu-scroll")
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_propagate_natural_width(True)
         scroll.set_propagate_natural_height(True)
-        scroll.set_max_content_height(430)
+        scroll.set_max_content_height(520)
         scroll.set_child(box)
         pop.set_child(scroll)
         pop.popup()
@@ -1536,12 +2030,14 @@ class FinderWindow(Gtk.ApplicationWindow):
         self._loading = True
         self.entries = self.read_entries()
 
+        self._clear_item_drop_marks()
         while (child := self.flowbox.get_first_child()) is not None:
             self.flowbox.remove(child)
-        for entry in self.entries:
+        for entry in (self.entries if self.is_grid else []):
             child = Gtk.FlowBoxChild()
             child.add_css_class("grid-child")
             child.entry = entry
+            entry["_grid_widget"] = child
             is_app = bool(entry.get("is_app"))
             if is_app:
                 child.add_css_class("app-child")
@@ -1565,7 +2061,7 @@ class FinderWindow(Gtk.ApplicationWindow):
             else:
                 box.set_halign(Gtk.Align.CENTER)
                 if entry["dir"]:
-                    icon = make_folder_icon(entry)
+                    icon = make_folder_icon(entry, color=self.folder_icon_color(entry))
                 else:
                     icon = make_file_icon(entry)
                 tile = Gtk.Box()
@@ -1574,34 +2070,41 @@ class FinderWindow(Gtk.ApplicationWindow):
                 tile.set_valign(Gtk.Align.CENTER)
                 tile.append(icon)
                 box.append(tile)
+                name_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+                name_row.set_halign(Gtk.Align.CENTER)
+                name_row.set_valign(Gtk.Align.CENTER)
+                if tags:
+                    name_row.append(make_color_dot(TAG_COLORS.get(tags[0], "#ffffff"), 7))
                 lab = Gtk.Label(label=grid_label_text(entry["name"]))
                 lab.add_css_class("grid-label")
                 lab.set_justify(Gtk.Justification.CENTER)
                 lab.set_xalign(0.5)
                 lab.set_halign(Gtk.Align.CENTER)
-                lab.set_max_width_chars(14)
+                lab.set_max_width_chars(13)
                 lab.set_lines(2)
                 lab.set_wrap(False)
-                box.append(lab)
-                box.append(make_tag_dots(tags, 64, 9))
+                name_row.append(lab)
+                box.append(name_row)
             tip = entry["path"]
             if tags:
-                tip += "\nTags: " + ", ".join(tags)
+                tip += "\nColor: " + ", ".join(tags)
             child.set_tooltip_text(tip)
             child.set_child(box)
             self.attach_context_menu(child, entry)
+            self.attach_item_drag(child, entry)
             self.flowbox.append(child)
 
         while (child := self.listbox.get_first_child()) is not None:
             self.listbox.remove(child)
-        for entry in self.entries:
+        for entry in (self.entries if not self.is_grid else []):
             row = Gtk.ListBoxRow()
             row.entry = entry
+            entry["_list_widget"] = row
             box = Gtk.Box(spacing=10)
             if entry.get("is_app"):
                 icon = make_app_icon(entry, 22)
             elif entry["dir"]:
-                icon = make_folder_icon(entry, 26, 24, 13)
+                icon = make_folder_icon(entry, 26, 24, 13, color=self.folder_icon_color(entry))
             else:
                 icon = make_file_icon(entry)
                 icon.set_pixel_size(20)
@@ -1610,13 +2113,13 @@ class FinderWindow(Gtk.ApplicationWindow):
             img_wrap.set_size_request(28, 26)
             img_wrap.append(icon)
             box.append(img_wrap)
+            tags = self.tags_for(entry["path"])
+            if tags:
+                box.append(make_color_dot(TAG_COLORS.get(tags[0], "#ffffff"), 7))
             name = Gtk.Label(label=entry["name"], xalign=0)
             name.set_hexpand(True)
             name.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
             box.append(name)
-            tags = self.tags_for(entry["path"])
-            dots = make_tag_dots(tags, 64, 10)
-            box.append(dots)
             size = Gtk.Label(label="--" if entry["dir"] else human_size(entry["size"]), xalign=1)
             size.add_css_class("muted")
             size.set_size_request(86, -1)
@@ -1628,28 +2131,20 @@ class FinderWindow(Gtk.ApplicationWindow):
             row.set_child(box)
             tip = entry["path"]
             if tags:
-                tip += "\nTags: " + ", ".join(tags)
+                tip += "\nColor: " + ", ".join(tags)
             row.set_tooltip_text(tip)
             self.attach_context_menu(row, entry)
+            self.attach_item_drag(row, entry)
             self.listbox.append(row)
 
-        # Sidebar selection
+        # Sidebar selection styling (manual; no built-in ListBox click gesture)
         if self.active_tag:
-            self.sidebar_list.unselect_all()
-            for row in self.tag_rows:
-                if row.tag_name == self.active_tag:
-                    self.sidebar_list.select_row(row)
-                    break
+            active_row = next((r for r in self.tag_rows if r.tag_name == self.active_tag), None)
+            self._set_active_sidebar_row(active_row)
         else:
             norm = os.path.normpath(self.current_path or HOME)
-            selected = False
-            for row in self.sidebar_rows:
-                if row.sidebar_path == norm:
-                    self.sidebar_list.select_row(row)
-                    selected = True
-                    break
-            if not selected:
-                self.sidebar_list.unselect_all()
+            active_row = next((r for r in self.sidebar_rows if r.sidebar_path == norm), None)
+            self._set_active_sidebar_row(active_row)
 
         folders = sum(1 for e in self.entries if e["dir"])
         files = len(self.entries) - folders
