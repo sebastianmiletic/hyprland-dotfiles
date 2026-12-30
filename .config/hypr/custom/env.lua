@@ -1,11 +1,10 @@
--- App scaling (1.25x for GTK/Qt/EFL apps) is disabled here because this
--- MacBook panel already runs at native 2.0 output scale in monitors.lua.
--- (Keeping the original 1.25x env would double-scale GTK/Qt apps to 2.5x.)
--- hl.env("GDK_SCALE", "1.25")
--- hl.env("GDK_DPI_SCALE", "1.25")
--- hl.env("QT_SCALE_FACTOR", "1.25")
--- hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1.25")
--- hl.env("ELM_SCALE", "1.25")
+-- Keep the original 1.25x app scale environment (matches Firefox/GTK look
+-- users expect on this 2560x1664 panel; Hyprland monitor scale is 1.6).
+hl.env("GDK_SCALE", "1.25")
+hl.env("GDK_DPI_SCALE", "1.25")
+hl.env("QT_SCALE_FACTOR", "1.25")
+hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1.25")
+hl.env("ELM_SCALE", "1.25")
 
 -- Nuclear cursor fix: force software cursors BEFORE hyprland init
 hl.env("WLR_NO_HARDWARE_CURSORS", "1")
