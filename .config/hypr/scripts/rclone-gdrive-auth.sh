@@ -12,7 +12,7 @@ rclone authorize "drive" --auth-no-open-browser >"$OUT" 2>&1 &
 pid=$!
 url=""
 for _ in $(seq 1 150); do
-  url=$(grep -Eo 'https?://[^ ]+' "$OUT" 2>/dev/null | head -1 || true)
+  url=$(grep -Eo 'https?://[^"[:space:]]+' "$OUT" 2>/dev/null | grep -m1 -E '/auth\?|accounts\.google\.com' || true)
   [ -n "$url" ] && break
   kill -0 "$pid" 2>/dev/null || break
   sleep 0.1
@@ -24,7 +24,11 @@ if [ -z "$url" ]; then
   exit 1
 fi
 echo "auth url opened in browser" > "$LOG"
-setsid xdg-open "$url" >/dev/null 2>&1 < /dev/null &
+if [ -x /usr/lib64/firefox/firefox ]; then
+  setsid /usr/lib64/firefox/firefox "$url" >/dev/null 2>&1 < /dev/null &
+else
+  setsid xdg-open "$url" >/dev/null 2>&1 < /dev/null &
+fi
 for _ in $(seq 1 3600); do
   grep -q 'End paste' "$OUT" 2>/dev/null && break
   kill -0 "$pid" 2>/dev/null || break
