@@ -14,19 +14,21 @@ import Quickshell.Services.SystemTray
 
 MouseArea {
     id: root
+    anchors.fill: parent
     required property LockContext context
     property bool active: false
     property bool showInputField: active || context.currentText.length > 0
     property bool entered: false
 
-    // Smooth lock/unlock transition (fade + gentle scale).
-    opacity: context.unlocking ? 0 : (entered ? 1 : 0)
-    scale: context.unlocking ? 1.012 : (entered ? 1 : 0.985)
+    // One clean cross-fade, nothing else moves. Kept false once the session is
+    // unlocked so resetting LockContext can never flash the lock surface back in.
+    readonly property bool revealed: GlobalStates.screenLocked && !context.unlocking && entered
+    opacity: revealed ? 1 : 0
     Behavior on opacity {
-        NumberAnimation { duration: context.unlocking ? 200 : 280; easing.type: Easing.OutCubic }
-    }
-    Behavior on scale {
-        NumberAnimation { duration: context.unlocking ? 200 : 300; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            duration: root.context.unlocking ? 160 : 180
+            easing.type: root.context.unlocking ? Easing.InCubic : Easing.OutCubic
+        }
     }
     readonly property bool requirePasswordToPower: Config.options.lock.security.requirePasswordToPower
 
@@ -49,25 +51,9 @@ MouseArea {
         forceFieldFocus();
     }
 
-    // Toolbar appearing animation
-    property real toolbarScale: 0.9
-    property real toolbarOpacity: 0
-    Behavior on toolbarScale {
-        NumberAnimation {
-            duration: Appearance.animation.elementMove.duration
-            easing.type: Appearance.animation.elementMove.type
-            easing.bezierCurve: Appearance.animationCurves.expressiveFastSpatial
-        }
-    }
-    Behavior on toolbarOpacity {
-        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-    }
-
     // Init
     Component.onCompleted: {
         forceFieldFocus();
-        toolbarScale = 1;
-        toolbarOpacity = 1;
         root.entered = true;
     }
 
@@ -81,8 +67,10 @@ MouseArea {
         anchors.fill: parent
         source: Config.options.background.wallpaperPath ? ("file://" + Config.options.background.wallpaperPath) : ""
         fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: false
+        // Load synchronously while the lock surface is being created so it is
+        // already painted on the first frame (no late wallpaper pop-in while fading).
+        asynchronous: false
+        cache: true
         smooth: true
         opacity: 0.46
     }
@@ -190,13 +178,6 @@ MouseArea {
             bottom: parent.bottom
             bottomMargin: 20
         }
-        Behavior on anchors.bottomMargin {
-            animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
-        }
-
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
-
         // Fingerprint
         Loader {
             Layout.leftMargin: 10
@@ -325,8 +306,6 @@ MouseArea {
             bottom: mainIsland.bottom
             rightMargin: 10
         }
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
         spacing: 2
 
         Item {
@@ -393,9 +372,6 @@ MouseArea {
             bottom: mainIsland.bottom
             leftMargin: 10
         }
-
-        scale: root.toolbarScale
-        opacity: root.toolbarOpacity
 
         IconAndTextPair {
             visible: Battery.available

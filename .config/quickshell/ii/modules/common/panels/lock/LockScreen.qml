@@ -16,14 +16,15 @@ Scope {
     property alias context: lockContext
     property Component sessionLockSurface: WlSessionLockSurface {
         id: sessionLockSurface
-        color: "#08080a"
+        // Keep the surface transparent: with misc:session_lock_xray enabled in
+        // Hyprland, the live desktop shows underneath and LockSurface itself does
+        // the single clean cross-fade (desktop <-> lock screen).
+        color: "transparent"
         Loader {
-            active: GlobalStates.screenLocked
+            // The lock surface component only exists while the session is locked,
+            // so no Loader fade/recreation is needed here.
+            active: true
             anchors.fill: parent
-            opacity: active ? 1 : 0
-            Behavior on opacity {
-                animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-            }
             sourceComponent: root.lockSurface
         }
     }
@@ -70,7 +71,9 @@ Scope {
 
     Timer {
         id: unlockTimer
-        interval: 210
+        // Match LockSurface's 160 ms fade-out (1 frame margin) so the surface
+        // is released only after it has faded to fully transparent.
+        interval: 170
         repeat: false
         onTriggered: root.finishUnlock()
     }
