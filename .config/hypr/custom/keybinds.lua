@@ -90,3 +90,7 @@ end
 for i = 1, 9 do
     hl.unbind("SUPER + " .. i)
 end
+
+-- Session menu (Lock / Sleep / Power Off / Reboot ...). BackSpace is what the
+-- MacBook's Delete key sends, so expose the same menu on Ctrl+Alt+BackSpace too.
+hl.bind("CTRL + ALT + BackSpace", hl.dsp.global("quickshell:sessionToggle"), { description = "Shell: Toggle session menu (Mac Delete)" })
