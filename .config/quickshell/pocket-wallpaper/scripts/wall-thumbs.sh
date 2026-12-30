@@ -33,11 +33,24 @@ while IFS= read -r -d '' img; do
     # Write to a temporary file and rename: the picker watches this folder and, if
     # magick dumped straight onto "$out", Qt can read the file half-written and the
     # card ends up broken with "Unsupported image format". The rename IS atomic.
-    ( magick "$img" -auto-orient -thumbnail "$GEOM" -strip -quality 85 "$out.tmp" 2>/dev/null \
-        && mv -f -- "$out.tmp" "$out" || rm -f -- "$out.tmp" ) &
+    (
+        case "${img,,}" in
+            *.mp4|*.webm|*.mkv|*.mov|*.avi)
+                ffmpeg -y -loglevel quiet -i "$img" -frames:v 1 \
+                    -vf "scale=900:420:force_original_aspect_ratio=increase,crop=900:420" \
+                    -f image2 -c:v mjpeg -q:v 3 "$out.tmp" 2>/dev/null \
+                    && mv -f -- "$out.tmp" "$out" || rm -f -- "$out.tmp"
+                ;;
+            *)
+                magick "$img" -auto-orient -thumbnail "$GEOM" -strip -quality 85 "$out.tmp" 2>/dev/null \
+                    && mv -f -- "$out.tmp" "$out" || rm -f -- "$out.tmp"
+                ;;
+        esac
+    ) &
     while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
 done < <(find "$SRC" -maxdepth 1 -type f \
-    \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print0)
+    \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \
+       -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' -o -iname '*.avi' \) -print0)
 wait
 
 # 2) Leftovers from an interrupted run.

@@ -38,10 +38,14 @@ Variants {
             left: true
             right: true
         }
-        color: "black"
+        // Animated wallpapers are painted by mpvpaper on the background layer;
+        // keep this layer out of the way instead of covering the video with its
+        // still thumbnail.
+        color: bgRoot.wallpaperIsVideo ? "transparent" : "black"
 
         Image {
             id: wallpaper
+            visible: !bgRoot.wallpaperIsVideo
             anchors.fill: parent
             source: bgRoot.wallpaperPath ? ("file://" + bgRoot.wallpaperPath) : ""
             fillMode: Image.PreserveAspectCrop
