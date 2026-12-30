@@ -69,7 +69,7 @@ Scope {
     Process {
         id: currentWallProc
         running: true
-        command: ["bash", "-c", "jq -r '.background.wallpaperPath // empty' \"$HOME/.config/illogical-impulse/config.json\" 2>/dev/null | xargs -r basename | sed 's/$/.jpg/'"]
+        command: ["bash", "-c", "jq -r '.background.wallpaperPath // empty' \"$HOME/.config/illogical-impulse/config.json\" 2>/dev/null | sed -e 's#.*/##' -e '/^$/d' -e 's#$#.jpg#'"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.currentThumb = text.trim()
