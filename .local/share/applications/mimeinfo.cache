@@ -1,0 +1,5 @@
+[MIME Cache]
+application/x-serpantinum-preset=serpantinum-url.desktop;
+inode/directory=finder.desktop;
+inode/mount-point=finder.desktop;
+x-scheme-handler/serpantinum=serpantinum-url.desktop;

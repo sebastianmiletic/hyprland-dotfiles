@@ -43,8 +43,8 @@ hl.bind("ALT + D", hl.dsp.window.fullscreen({ mode = "maximized", action = "togg
 
 -- App shortcuts (Command+E is translated to Super+E by keyd)
 hl.unbind("SUPER + E")
-hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager), { description = "App: Files (Nautilus)" })
-hl.bind("CTRL + ALT + E", hl.dsp.exec_cmd(fileManager), { description = "App: Files (Nautilus)" })
+hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager), { description = "App: Finder" })
+hl.bind("CTRL + ALT + E", hl.dsp.exec_cmd(fileManager), { description = "App: Finder" })
 hl.bind("CTRL + ALT + Return", hl.dsp.exec_cmd(terminal), { description = "App: Terminal" })
 
 -- Clipboard overview

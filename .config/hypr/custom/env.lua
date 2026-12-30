@@ -22,3 +22,8 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("XDG_MENU_PREFIX", "gnome-")
 hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.venv")
+
+-- GTK 4.24 requests an empty blur region via ext-background-effect-v1,
+-- which makes Hyprland 0.56 skip backdrop blur; hiding this protocol from GTK
+-- restores normal Hyprland window blur for Finder/Nautilus and other GTK4 apps.
+hl.env("GDK_WAYLAND_DISABLE", "ext_background_effect_manager_v1")

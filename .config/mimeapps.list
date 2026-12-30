@@ -1,0 +1,8 @@
+[Default Applications]
+x-scheme-handler/serpantinum=serpantinum-url.desktop
+application/x-serpantinum-preset=serpantinum-url.desktop
+inode/directory=finder.desktop
+
+[Added Associations]
+x-scheme-handler/serpantinum=serpantinum-url.desktop;
+application/x-serpantinum-preset=serpantinum-url.desktop;

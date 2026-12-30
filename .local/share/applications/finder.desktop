@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Finder
+Comment=macOS-style file manager
+Exec=/home/seba/.local/bin/finder %f
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;inode/mount-point;
+StartupWMClass=com.sebastian.Finder

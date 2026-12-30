@@ -65,6 +65,7 @@ hl.window_rule({
     match = {class = "^com[.]sebastian[.]Finder$"},
     float = true,
     no_blur = false,
+    no_shadow = true,
     border_size = 0
 })
 
