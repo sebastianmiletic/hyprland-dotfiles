@@ -29,10 +29,6 @@ hl.on("hyprland.start", function ()
     -- dialogs; don't race it with a second agent.
     -- hl.exec_cmd("/usr/libexec/hyprpolkitagent &")
 
-    -- Ricelin dynamic island (pill). Removable: kill watchdog/qs and drop
-    -- ~/.config/quickshell/pill, this line, and the copied ricelin scripts.
-    hl.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/watchdog.sh pill")
-
     -- Default browser available on this machine
     hl.exec_cmd("xdg-settings set default-web-browser firefox.desktop 2>/dev/null || true")
 end)

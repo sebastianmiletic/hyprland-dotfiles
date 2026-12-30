@@ -93,7 +93,7 @@ Scope {
     // picker opens. Warm it takes ~30 ms (it only checks dates).
     Process {
         id: thumbsProc
-        command: ["bash", root.home + "/.config/quickshell/scripts/wall-thumbs.sh"]
+        command: ["bash", root.home + "/.config/quickshell/pocket-wallpaper/scripts/wall-thumbs.sh"]
         onExited: {
             // If the cache did not exist yet, the model's watcher never sees it
             // being born and it has to be re-pointed by hand once.

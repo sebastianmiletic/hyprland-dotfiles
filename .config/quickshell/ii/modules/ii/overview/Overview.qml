@@ -166,6 +166,17 @@ Scope {
         function clipboardToggle() {
             overviewScope.toggleClipboard();
         }
+        function openQuery(text: string) {
+            overviewScope.dontAutoCancelSearch = true;
+            panelWindow.setSearchingText(text);
+            GlobalStates.overviewOpen = true;
+        }
+        function ask(text: string) {
+            overviewScope.dontAutoCancelSearch = true;
+            LauncherSearch.askAi(text);
+            if (LauncherSearch.aiConversationActive)
+                GlobalStates.overviewOpen = true;
+        }
     }
 
     GlobalShortcut {

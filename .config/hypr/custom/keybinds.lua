@@ -94,3 +94,8 @@ end
 -- Session menu (Lock / Sleep / Power Off / Reboot ...). BackSpace is what the
 -- MacBook's Delete key sends, so expose the same menu on Ctrl+Alt+BackSpace too.
 hl.bind("CTRL + ALT + BackSpace", hl.dsp.global("quickshell:sessionToggle"), { description = "Shell: Toggle session menu (Mac Delete)" })
+
+-- Command+Shift+4 (keyd forwards it as Ctrl+Shift+4) -> II region snip.
+-- Crosshair pointer, drag to select; saves to ~/Pictures/Screenshots and copies.
+hl.bind("CTRL + SHIFT + 4", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screenshot region >> Pictures/Screenshots" })
+hl.bind("SUPER + SHIFT + 4", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screenshot region >> Pictures/Screenshots" })

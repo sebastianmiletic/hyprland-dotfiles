@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Ente Auth
+GenericName=Authenticator
+Comment=Open source 2FA authenticator with end-to-end encrypted backups
+Exec=/home/seba/.local/opt/enteauth/enteauth %U
+Icon=io.ente.auth
+Terminal=false
+Categories=Utility;Security;
+Keywords=2FA;TOTP;Authenticator;OTP;Ente;
+StartupNotify=true
+StartupWMClass=io.ente.auth
+MimeType=x-scheme-handler/enteauth;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/home/seba/.local/opt/enteauth/enteauth

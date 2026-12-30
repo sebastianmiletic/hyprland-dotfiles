@@ -2,6 +2,15 @@
 x-scheme-handler/serpantinum=serpantinum-url.desktop
 application/x-serpantinum-preset=serpantinum-url.desktop
 inode/directory=finder.desktop
+text/plain=nano.desktop
+text/markdown=nano.desktop
+text/csv=nano.desktop
+text/x-log=nano.desktop
+application/json=nano.desktop
+application/xml=nano.desktop
+application/javascript=nano.desktop
+text/x-shellscript=nano.desktop
+application/x-yaml=nano.desktop
 
 [Added Associations]
 x-scheme-handler/serpantinum=serpantinum-url.desktop;

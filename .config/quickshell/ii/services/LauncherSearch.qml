@@ -8,6 +8,8 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "MathEval.js" as MathEval
+import "../modules/ii/periodicTable/elements.js" as PeriodicData
 
 Singleton {
     id: root
@@ -23,6 +25,19 @@ Singleton {
         if (value.length < 4) return false;
         if (value.endsWith("?")) return true;
         return /^(what|why|how|who|when|where|which|can|could|should|would|will|do|does|did|is|are|am|tell me|explain|help me|give me|show me)\b/i.test(value);
+    }
+
+    function findPeriodic(text) {
+        const value = String(text ?? "").trim();
+        if (!value.length) return null;
+        const lower = value.toLowerCase();
+        if (["periodic", "periodic table", "periodic-table", "elements", "periodic table of elements"].indexOf(lower) !== -1)
+            return { isTable: true, element: null };
+        const cleaned = lower.replace(/^(element|periodic)\s+/, "").trim();
+        let el = PeriodicData.find(cleaned);
+        if (!el && cleaned !== lower) el = PeriodicData.find(lower);
+        if (!el) return null;
+        return { isTable: false, element: el };
     }
 
     function askAi(text) {
@@ -153,6 +168,30 @@ Singleton {
     property var allActions: searchActions.concat(userActionScripts)
 
     property string mathResult: ""
+
+    function evaluateMath(rawQuery) {
+        let expression = String(rawQuery ?? "").trim();
+        const mathPrefix = Config.options.search.prefix.math;
+        const explicit = expression.startsWith(mathPrefix);
+        if (explicit) expression = expression.slice(mathPrefix.length).trim();
+        if (!expression.length) return "";
+        if (!explicit) {
+            // Only treat it as math when it actually looks like an expression,
+            // so plain app names / questions never produce bogus answers.
+            const hasNumber = /[0-9]/.test(expression);
+            const hasOperator = /[+\-*/^%!()]/.test(expression);
+            if (!hasNumber || !hasOperator) return "";
+        }
+        const value = MathEval.evaluate(expression);
+        return value === null ? "" : value;
+    }
+
+    onQueryChanged: {
+        const value = evaluateMath(root.query);
+        if (value !== root.mathResult)
+            root.mathResult = value;
+    }
+
     property bool clipboardWorkSafetyActive: {
         const enabled = Config.options.workSafety.enable.clipboard;
         const sensitiveNetwork = (StringUtils.stringListContainsSubstring(Network.networkName.toLowerCase(), Config.options.workSafety.triggerCondition.networkNameKeywords));
@@ -164,33 +203,6 @@ Singleton {
             return false;
         const unsafeKeywords = Config.options.workSafety.triggerCondition.linkKeywords;
         return StringUtils.stringListContainsSubstring(entry.toLowerCase(), unsafeKeywords);
-    }
-
-    Timer {
-        id: nonAppResultsTimer
-        interval: Config.options.search.nonAppResultDelay
-        onTriggered: {
-            let expr = root.query;
-            if (expr.startsWith(Config.options.search.prefix.math)) {
-                expr = expr.slice(Config.options.search.prefix.math.length);
-            }
-            mathProc.calculateExpression(expr);
-        }
-    }
-
-    Process {
-        id: mathProc
-        property list<string> baseCommand: ["qalc", "-t"]
-        function calculateExpression(expression) {
-            mathProc.running = false;
-            mathProc.command = baseCommand.concat(expression);
-            mathProc.running = true;
-        }
-        stdout: SplitParser {
-            onRead: data => {
-                root.mathResult = data;
-            }
-        }
     }
 
     property list<var> results: {
@@ -256,8 +268,7 @@ Singleton {
         }
 
         ////////////////// Init ///////////////////
-        nonAppResultsTimer.restart();
-        const mathResultObject = resultComp.createObject(null, {
+        const mathResultObject = root.mathResult.length > 0 ? resultComp.createObject(null, {
             name: root.mathResult,
             verb: Translation.tr("Copy"),
             type: Translation.tr("Math result"),
@@ -267,7 +278,7 @@ Singleton {
             execute: () => {
                 Quickshell.clipboardText = root.mathResult;
             }
-        });
+        }) : null;
         const appResultObjects = AppSearch.fuzzyQuery(StringUtils.cleanPrefix(root.query, Config.options.search.prefix.app)).map(entry => {
             return resultComp.createObject(null, {
                 type: Translation.tr("App"),
@@ -335,7 +346,7 @@ Singleton {
                 Qt.openUrlExternally(url);
             }
         });
-        const aiQuestionResultObject = root.isLikelyQuestion(root.query) ? resultComp.createObject(null, {
+        const aiQuestionResultObject = root.query.trim().length >= 2 ? resultComp.createObject(null, {
             name: root.query.trim(),
             verb: Translation.tr("Ask"),
             type: Translation.tr("AI answer"),
@@ -343,6 +354,21 @@ Singleton {
             iconType: LauncherSearchResult.IconType.Material,
             keepOpen: true,
             execute: () => root.askAi(root.query)
+        }) : null;
+        const periodicMatch = root.findPeriodic(root.query);
+        const periodicResultObject = periodicMatch ? resultComp.createObject(null, {
+            name: periodicMatch.isTable
+                ? Translation.tr("Periodic Table")
+                : (periodicMatch.element.name + " (" + periodicMatch.element.symbol + ")"),
+            verb: Translation.tr("Open"),
+            type: Translation.tr("Periodic table"),
+            iconName: "science",
+            iconType: LauncherSearchResult.IconType.Material,
+            execute: () => {
+                GlobalStates.periodicTableFocus = periodicMatch.isTable ? 0 : periodicMatch.element.number;
+                GlobalStates.overviewOpen = false;
+                GlobalStates.periodicTableOpen = true;
+            }
         }) : null;
         const launcherActionObjects = root.allActions.map(action => {
             const actionString = `${Config.options.search.prefix.action}${action.action}`;
@@ -365,9 +391,13 @@ Singleton {
         let result = [];
         const startsWithNumber = /^\d/.test(root.query);
         const startsWithMathPrefix = root.query.startsWith(Config.options.search.prefix.math);
+        const startsWithAppPrefix = root.query.startsWith(Config.options.search.prefix.app);
+        const startsWithActionPrefix = root.query.startsWith(Config.options.search.prefix.action);
         const startsWithShellCommandPrefix = root.query.startsWith(Config.options.search.prefix.shellCommand);
         const startsWithWebSearchPrefix = root.query.startsWith(Config.options.search.prefix.webSearch);
-        if (startsWithNumber || startsWithMathPrefix) {
+        const mathFirst = !!mathResultObject && !startsWithAppPrefix && !startsWithActionPrefix
+            && !startsWithShellCommandPrefix && !startsWithWebSearchPrefix;
+        if (mathFirst) {
             result.push(mathResultObject);
         } else if (startsWithShellCommandPrefix) {
             result.push(commandResultObject);
@@ -375,10 +405,18 @@ Singleton {
             result.push(webSearchResultObject);
         }
 
-        // A natural-language question should be the first result, while app
-        // names and explicit search prefixes keep their existing behavior.
-        if (aiQuestionResultObject && !startsWithMathPrefix && !startsWithShellCommandPrefix && !startsWithWebSearchPrefix)
+        // Questions and natural-language phrases surface AI first; any other
+        // query still offers an explicit "Ask AI" row below apps/actions.
+        const periodicTop = !!periodicResultObject && !mathFirst && !startsWithAppPrefix
+            && !startsWithActionPrefix && !startsWithShellCommandPrefix && !startsWithWebSearchPrefix
+            && (periodicMatch.isTable || root.query.trim().length >= 2 || /^\d+$/.test(root.query.trim()));
+        const sentenceLike = root.isLikelyQuestion(root.query) || /\s/.test(root.query.trim());
+        if (periodicTop) {
+            result.unshift(periodicResultObject);
+        } else if (aiQuestionResultObject && !mathFirst && !startsWithAppPrefix && !startsWithActionPrefix
+            && !startsWithShellCommandPrefix && !startsWithWebSearchPrefix && sentenceLike) {
             result.unshift(aiQuestionResultObject);
+        }
 
         //////////////// Apps //////////////////
         result = result.concat(appResultObjects);
@@ -386,12 +424,22 @@ Singleton {
         ////////// Launcher actions ////////////
         result = result.concat(launcherActionObjects);
 
-        /// Math result, command, web search ///
+        if (periodicResultObject && !result.includes(periodicResultObject)
+            && !startsWithAppPrefix && !startsWithActionPrefix && !startsWithShellCommandPrefix
+            && !startsWithWebSearchPrefix) {
+            result.push(periodicResultObject);
+        }
+
+        // Ask AI fallback for single lowercase/general terms
+        if (aiQuestionResultObject && !result.includes(aiQuestionResultObject)
+            && !mathFirst && !startsWithShellCommandPrefix && !startsWithWebSearchPrefix) {
+            result.push(aiQuestionResultObject);
+        }
+
+        /// Command, web search ///
         if (Config.options.search.prefix.showDefaultActionsWithoutPrefix) {
             if (!startsWithShellCommandPrefix)
                 result.push(commandResultObject);
-            if (!startsWithNumber && !startsWithMathPrefix)
-                result.push(mathResultObject);
             if (!startsWithWebSearchPrefix)
                 result.push(webSearchResultObject);
         }

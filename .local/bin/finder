@@ -2157,6 +2157,45 @@ class FinderWindow(Gtk.ApplicationWindow):
         self._loading = False
 
     # ---------- Activation ----------
+    TEXT_EXTENSIONS = {
+        ".txt", ".text", ".md", ".markdown", ".rst", ".log", ".csv", ".tsv",
+        ".json", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf",
+        ".env", ".xml", ".html", ".htm", ".css", ".scss", ".js", ".mjs", ".cjs",
+        ".ts", ".tsx", ".jsx", ".py", ".sh", ".bash", ".zsh", ".fish", ".lua",
+        ".c", ".h", ".cpp", ".hpp", ".rs", ".go", ".java", ".kt", ".sql",
+        ".gitignore", ".editorconfig", ".desktop", ".service", ".rules",
+    }
+
+    def is_text_entry(self, path):
+        ext = os.path.splitext(path)[1].lower()
+        base = os.path.basename(path).lower()
+        if ext in self.TEXT_EXTENSIONS or base in {".gitignore", ".editorconfig", ".bashrc", ".profile"}:
+            return True
+        try:
+            info = Gio.File.new_for_path(path).query_info(
+                "standard::content-type", Gio.FileQueryInfoFlags.NONE, None
+            )
+            ct = (info.get_content_type() or "").lower()
+            if ct.startswith("text/"):
+                return True
+            return ct in {
+                "application/json", "application/xml", "application/javascript",
+                "application/x-shellscript", "application/x-yaml", "application/yaml",
+                "application/toml", "image/svg+xml",
+            }
+        except Exception:
+            return False
+
+    def open_in_nano(self, path):
+        try:
+            subprocess.Popen(
+                ["kitty", "nano", path],
+                cwd=os.path.dirname(path) or HOME,
+                start_new_session=True,
+            )
+        except Exception as exc:
+            self.status_label.set_text(f"Cannot open in nano: {exc}")
+
     def open_entry(self, entry):
         if entry["dir"]:
             self.navigate(entry["path"], add_history=True)
@@ -2170,6 +2209,8 @@ class FinderWindow(Gtk.ApplicationWindow):
                 self.status_label.set_text(f"Cannot launch app: {exc}")
                 return
             self.status_label.set_text("Cannot launch app")
+        elif self.is_text_entry(entry["path"]):
+            self.open_in_nano(entry["path"])
         else:
             try:
                 Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(entry["path"]).get_uri(), None)

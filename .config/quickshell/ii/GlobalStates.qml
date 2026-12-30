@@ -22,6 +22,8 @@ Singleton {
     property bool oskOpen: false
     property bool overlayOpen: false
     property bool overviewOpen: false
+    property bool periodicTableOpen: false
+    property int periodicTableFocus: 0
     property bool workspaceOverviewOpen: false
     property bool regionSelectorOpen: false
     property bool searchOpen: false
