@@ -46,11 +46,13 @@ hl.layer_rule({ match = { namespace = "quickshell:(popup|sidebarLeft|sidebarRigh
 -- Frosted backdrop behind password dialogs (only alive while a prompt is open).
 hl.layer_rule({ match = { namespace = "quickshell:polkit" }, blur = true, xray = true, ignore_alpha = 0.0 })
 
--- Firefox: dark glass translucency with blur, matching the terminal/browser setup.
+-- Firefox: keep translucent chrome but skip compositor blur. Blurring the
+-- whole browser window every frame caused video jitter on Asahi; the browser's
+-- own dark glass CSS still supplies the look.
 hl.window_rule({
     match = {class = "^(org[.]mozilla[.]firefox|firefox|firefox-esr|Firefox)$"},
     opacity = "0.93 override 0.88 override 0.97 override",
-    no_blur = false,
+    no_blur = true,
     no_shadow = true,
     border_size = 0
 })
