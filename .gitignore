@@ -28,3 +28,11 @@
 *~
 *.swp
 *.swo
+
+# Machine-local data
+**/.zsh_history
+**/*.bak
+.config/hypr/window-geometry-*.txt
+.config/illogical-impulse/google-tasks/
+.config/mozilla/firefox/*/storage/
+.config/mozilla/firefox/*/*.sqlite*

@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Keep one empty workspace alive between two occupied workspaces with gap=1.
+"""Keep single-slot empty workspaces alive for Hyprland's horizontal swipe.
 
 Hyprland's built-in horizontal workspace swipe uses m+1/m-1, which steps between
-existing workspaces. By making only single-slot gaps persistent:
-  occupied 1 & 3          -> workspace 2 exists, swipe 1 -> 2 -> 3
-  occupied 1 & 4 (gap 2+) -> no intermediate workspace, swipe 1 -> 4 (skip gap)
+existing (persistent) workspaces. We make:
+  - a single-slot gap between two occupied workspaces with gap=1:
+      occupied 1 & 3          -> workspace 2 exists, swipe 1 -> 2 -> 3
+      occupied 1 & 4 (gap 2+) -> no intermediate workspace, swipe 1 -> 4
+  - one empty desktop immediately to the LEFT of the leftmost occupied workspace
+    (when its id > 1), so swiping left from the leftmost workspace always lands
+    on an empty desktop next to it:
+      occupied 2 & 3          -> workspace 1 exists, swipe 2 -> 1
 """
 import fcntl
 import json
@@ -45,6 +50,10 @@ def main():
         for a, b in zip(occupied, occupied[1:]):
             if b - a == 2:
                 desired.add(a + 1)
+        # Always keep one empty desktop to the left of the leftmost occupied
+        # workspace so a left swipe from it has somewhere to land.
+        if occupied and occupied[0] > 1:
+            desired.add(occupied[0] - 1)
 
         try:
             managed = set(json.load(open(STATE)))

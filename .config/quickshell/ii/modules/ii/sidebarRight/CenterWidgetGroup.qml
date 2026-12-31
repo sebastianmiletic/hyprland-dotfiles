@@ -1,19 +1,14 @@
 import qs.modules.common
-import qs.modules.common.widgets
-import qs.services
 import qs.modules.ii.sidebarRight.notifications
-import Qt5Compat.GraphicalEffects
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
 
 Rectangle {
-    id: root
     radius: Appearance.rounding.normal
     color: Appearance.colors.colGlassPanel
+    clip: true
 
     NotificationList {
         anchors.fill: parent
-        anchors.margins: 5
+        anchors.margins: 14
     }
 }

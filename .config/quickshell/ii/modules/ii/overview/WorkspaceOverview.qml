@@ -9,13 +9,21 @@ import qs.modules.common
 import qs.modules.common.widgets
 
 // macOS-style Mission Control: 4-finger swipe up opens the desktop/workspace
-// grid where windows can be dragged between desktops and clicked to focus.
+// strip where windows can be dragged between desktops and clicked to focus.
 Scope {
     id: root
 
     PanelWindow {
         id: panelWindow
-        visible: GlobalStates.workspaceOverviewOpen
+        readonly property bool showing: GlobalStates.workspaceOverviewOpen
+        property real progress: showing ? 1 : 0
+        Behavior on progress {
+            NumberAnimation {
+                duration: panelWindow.showing ? 220 : 150
+                easing.type: Easing.OutCubic
+            }
+        }
+        visible: showing || progress > 0
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "quickshell:workspaceOverview"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -58,9 +66,10 @@ Scope {
 
         Keys.onEscapePressed: GlobalStates.workspaceOverviewOpen = false
 
-        // Soft dark glass veil behind the desktop grid (blurred by Hyprland).
+        // Soft dark glass veil behind the desktop strip (blurred by Hyprland).
         Rectangle {
             anchors.fill: parent
+            opacity: panelWindow.progress
             color: Qt.rgba(0.02, 0.02, 0.03, 0.58)
         }
 
@@ -72,12 +81,15 @@ Scope {
         Item {
             id: contentArea
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: 14
+            anchors.verticalCenterOffset: 24 * (1 - panelWindow.progress)
+            opacity: panelWindow.progress
+            enabled: panelWindow.showing
             width: workspaceWidget.implicitWidth
             height: workspaceWidget.implicitHeight
 
             OverviewWidget {
                 id: workspaceWidget
+                singleRow: true
                 anchors.centerIn: parent
                 screen: panelWindow.screen
             }

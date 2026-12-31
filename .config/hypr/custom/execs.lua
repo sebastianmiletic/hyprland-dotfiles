@@ -4,6 +4,10 @@ hl.on("hyprland.start", function ()
     -- to systemd and D-Bus when launched via the "Hyprland (UWSM)" SDDM entry.
     hl.exec_cmd("uwsm finalize")
 
+    -- Astra voice assistant daemon (wake word "Astra" + double-tap Command).
+    -- (disabled) Astra daemon autostart — start manually with ~/Coding/Astra/bin/astra daemon start
+    -- hl.exec_cmd("$HOME/Coding/Astra/bin/astra daemon start >/dev/null 2>&1")
+
     -- Settings UI is started on demand (toggle-settings.sh) to save ~300 MB RAM.
     -- hl.exec_cmd("II_SETTINGS_PRELOAD=1 qs -p ~/.config/quickshell/ii/settings.qml -d &")
 
@@ -83,9 +87,11 @@ hl.on("window.close", function(win)
 end)
 
 -- ===== Workspace swipe gap rule =====
--- Keep a single empty workspace between occupied workspaces (gap of 1) so a
--- horizontal swipe stops on it. Gaps of 2+ stay absent and are skipped to the
--- next occupied workspace by Hyprland's built-in m+1/m-1 swipe.
+-- Keep empty workspaces alive for horizontal swipe: a single-slot gap between
+-- occupied workspaces (gap of 1) plus one empty desktop immediately to the
+-- left of the leftmost occupied workspace, so swiping left from it always
+-- lands on a desktop. Gaps of 2+ stay absent and are skipped to the next
+-- occupied workspace by Hyprland's built-in m+1/m-1 swipe.
 local workspace_gap_sync = HOME .. "/.config/hypr/custom/scripts/workspace-gap-sync.py"
 local function sync_workspace_gaps()
     hl.exec_cmd(workspace_gap_sync)

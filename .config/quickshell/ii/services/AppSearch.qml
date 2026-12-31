@@ -113,6 +113,19 @@ Singleton {
         return str.toLowerCase().replace(/_/g, "-");
     }
 
+    // Some themes return blank images for these two window classes.
+    function workspaceIconPath(appId) {
+        if (!appId) return "";
+        const id = appId.toLowerCase();
+        if (id === "org.mozilla.firefox" || id === "firefox")
+            return "file:///usr/share/icons/hicolor/256x256/apps/firefox.png";
+        if (id === "kitty")
+            return "file:///usr/share/icons/hicolor/256x256/apps/kitty.png";
+        const name = root.guessIcon(appId);
+        if (!name || name === "image-missing") return "";
+        return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, "");
+    }
+
     function guessIcon(str) {
         if (!str || str.length == 0) return "image-missing";
 

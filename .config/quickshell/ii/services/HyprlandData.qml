@@ -47,6 +47,10 @@ Singleton {
     // Internals
 
     function updateWindowList() {
+        if (getClients.running) {
+            getClients.refreshPending = true;
+            return;
+        }
         getClients.running = true;
     }
 
@@ -71,11 +75,11 @@ Singleton {
     }
 
     function biggestWindowForWorkspace(workspaceId) {
-        const windowsInThisWorkspace = HyprlandData.windowList.filter(w => w.workspace.id == workspaceId);
+        const windowsInThisWorkspace = HyprlandData.windowList.filter(w => w.workspace?.id == workspaceId && w.mapped !== false);
         return windowsInThisWorkspace.reduce((maxWin, win) => {
             const maxArea = (maxWin?.size?.[0] ?? 0) * (maxWin?.size?.[1] ?? 0);
             const winArea = (win?.size?.[0] ?? 0) * (win?.size?.[1] ?? 0);
-            return winArea > maxArea ? win : maxWin;
+            return !maxWin || winArea > maxArea ? win : maxWin;
         }, null);
     }
 
@@ -95,6 +99,13 @@ Singleton {
 
     Process {
         id: getClients
+        property bool refreshPending: false
+        onRunningChanged: {
+            if (!running && refreshPending) {
+                refreshPending = false;
+                Qt.callLater(root.updateWindowList);
+            }
+        }
         command: ["hyprctl", "clients", "-j"]
         stdout: StdioCollector {
             id: clientsCollector

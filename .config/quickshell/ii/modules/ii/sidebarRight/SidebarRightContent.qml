@@ -97,17 +97,18 @@ Item {
                 Layout.preferredHeight: 58
             }
 
-            ClassCalendarWidget {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.fillHeight: true
+            CenterWidgetGroup {
                 Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredHeight: 320
+                Layout.minimumHeight: 134
             }
 
-            BottomWidgetGroup {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.fillHeight: false
+            ClassCalendarWidget {
                 Layout.fillWidth: true
-                Layout.preferredHeight: implicitHeight
+                Layout.fillHeight: true
+                Layout.preferredHeight: 300
+                Layout.minimumHeight: 195
             }
         }
     }

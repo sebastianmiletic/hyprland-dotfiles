@@ -53,3 +53,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # OpenFOAM 14 (commented out to keep non-OpenFOAM shells light; use `openfoam <command>`)
 # If you want it in every shell, uncomment:
 # [ -f "$HOME/OpenFOAM/OpenFOAM-v2512/etc/bashrc" ] && source "$HOME/OpenFOAM/OpenFOAM-v2512/etc/bashrc" >/dev/null 2>&1
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/seba/.local/bin:$PATH"

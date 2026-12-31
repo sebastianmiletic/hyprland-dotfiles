@@ -1,6 +1,7 @@
 -- Keep the original 1.25x app scale environment (matches Firefox/GTK look
 -- users expect on this 2560x1664 panel; Hyprland monitor scale is 1.6).
 hl.env("GDK_SCALE", "1.25")
+hl.env("MOZ_REMOTE_ALLOW_SYSTEM_ACCESS", "1")
 hl.env("GDK_DPI_SCALE", "1.25")
 hl.env("QT_SCALE_FACTOR", "1.25")
 hl.env("QT_AUTO_SCREEN_SCALE_FACTOR", "1.25")

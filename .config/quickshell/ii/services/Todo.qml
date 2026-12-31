@@ -20,14 +20,12 @@ Singleton {
         // Reassign to trigger onListChanged
         root.list = list.slice(0)
         todoFileView.setText(JSON.stringify(root.list))
-        if (GoogleTasks.connected) googleSyncDelay.restart()
     }
 
     function addTask(desc) {
         const item = {
             "content": desc,
             "done": false,
-            "_dirty": true,
         }
         addItem(item)
     }
@@ -35,36 +33,27 @@ Singleton {
     function markDone(index) {
         if (index >= 0 && index < list.length) {
             list[index].done = true
-            list[index]._dirty = true
             // Reassign to trigger onListChanged
             root.list = list.slice(0)
             todoFileView.setText(JSON.stringify(root.list))
-            if (GoogleTasks.connected) googleSyncDelay.restart()
         }
     }
 
     function markUnfinished(index) {
         if (index >= 0 && index < list.length) {
             list[index].done = false
-            list[index]._dirty = true
             // Reassign to trigger onListChanged
             root.list = list.slice(0)
             todoFileView.setText(JSON.stringify(root.list))
-            if (GoogleTasks.connected) googleSyncDelay.restart()
         }
     }
 
     function deleteItem(index) {
         if (index >= 0 && index < list.length) {
-            if (GoogleTasks.connected && list[index].googleId) {
-                list[index]._deleted = true
-            } else {
-                list.splice(index, 1)
-            }
+            list.splice(index, 1)
             // Reassign to trigger onListChanged
             root.list = list.slice(0)
             todoFileView.setText(JSON.stringify(root.list))
-            if (GoogleTasks.connected) googleSyncDelay.restart()
         }
     }
 
@@ -74,13 +63,6 @@ Singleton {
 
     Component.onCompleted: {
         refresh()
-    }
-
-    Timer {
-        id: googleSyncDelay
-        interval: 700
-        repeat: false
-        onTriggered: GoogleTasks.sync()
     }
 
     FileView {

@@ -76,3 +76,9 @@ user_pref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.ena
 user_pref("services.sync.prefs.sync.media.videocontrols.picture-in-picture.enabled", false);
 user_pref("services.sync.prefs.sync.media.videocontrols.picture-in-picture.video-toggle.enabled", false);
 user_pref("browser.chrome.toolbar_tips", false);
+
+// Use Asahi Linux VA-API / V4L2 hardware video decoding in Firefox.
+user_pref("media.ffmpeg.vaapi.enabled", true);
+user_pref("media.hardware-video-decoding.enabled", true);
+user_pref("media.hardware-video-decoding.force-enabled", true);
+user_pref("gfx.webrender.all", true);

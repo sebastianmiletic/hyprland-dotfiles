@@ -9,6 +9,7 @@
 import "modules/common"
 import "services"
 import "panelFamilies"
+import qs.modules.ii.siriGlow
 
 import QtQuick
 import QtQuick.Window
@@ -21,6 +22,25 @@ ShellRoot {
 
     // Stuff for every panel family
     ReloadPopup {}
+
+    // Two-finger corner swipes open and dismiss the sidebars.
+    Process {
+        command: ["/usr/bin/python3", "-u", Quickshell.shellPath("scripts/sidebar-swipes.py")]
+        running: !GlobalStates.screenLocked
+        stdout: SplitParser {
+            onRead: data => {
+                if (GlobalStates.screenLocked) return;
+                if (data === "close-right" || (data === "left" && GlobalStates.sidebarRightOpen))
+                    GlobalStates.sidebarRightOpen = false;
+                else if (data === "close-left" || (data === "right" && GlobalStates.sidebarLeftOpen))
+                    GlobalStates.sidebarLeftOpen = false;
+                else if (data === "left")
+                    GlobalStates.sidebarLeftOpen = true;
+                else if (data === "right")
+                    GlobalStates.sidebarRightOpen = true;
+            }
+        }
+    }
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme()
@@ -76,5 +96,16 @@ ShellRoot {
 
     // Pocket-dots wallpaper transition overlay (pixel contagion / outline).
     WallpaperFx {}
+
+    // Siri-style cyan screen-edge illumination (double-tap Command).
+    SiriGlow {}
+
+    // Notification access for Astra (read/clear).
+    IpcHandler {
+        target: "notifs"
+        function clear(): void { Notifications.discardAllNotifications() }
+        function count(): string { return String(Notifications.list.length) }
+        function list(): string { return Notifications.stringifyList(Notifications.list) }
+    }
 }
 

@@ -80,7 +80,7 @@
       "workspaceZoom": 1.07
     },
     "thumbnailPath": "",
-    "wallpaperPath": "/home/seba/Pictures/wallpapers/catpuccin.jpg",
+    "wallpaperPath": "/home/seba/Pictures/wallpapers/audi-r26-concept-8k-7680x4320-24660.jpg",
     "widgets": {
       "clock": {
         "cookie": {
@@ -266,7 +266,7 @@
     },
     "night": {
       "automatic": false,
-      "colorTemperature": 2484,
+      "colorTemperature": 2725,
       "from": "19:00",
       "to": "06:30"
     }
@@ -363,7 +363,7 @@
     "savePath": "/home/seba/Videos"
   },
   "screenSnip": {
-    "savePath": ""
+    "savePath": "/home/seba/Pictures/Screenshots"
   },
   "search": {
     "engineBaseUrl": "https://www.google.com/search?q=",

@@ -1,0 +1,11 @@
+#%PAM-1.0
+
+# Ask for the password first. The fingerprint button sends a blank
+# response, which cannot pass pam_unix and starts the reader instead.
+auth       required     pam_env.so
+auth       required     pam_faildelay.so delay=2000000
+auth       sufficient   pam_unix.so
+auth       required     pam_fprintd.so timeout=10
+account    include      system-auth
+password   include      system-auth
+session    include      system-auth

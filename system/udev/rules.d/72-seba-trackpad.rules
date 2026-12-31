@@ -1,0 +1,2 @@
+# Read only the built-in Apple trackpad for two-finger corner gestures.
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", ATTRS{name}=="Apple MTP multi-touch", RUN+="/usr/bin/setfacl -m u:seba:r-- $env{DEVNAME}"

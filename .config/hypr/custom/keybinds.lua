@@ -99,3 +99,15 @@ hl.bind("CTRL + ALT + BackSpace", hl.dsp.global("quickshell:sessionToggle"), { d
 -- Crosshair pointer, drag to select; saves to ~/Pictures/Screenshots and copies.
 hl.bind("CTRL + SHIFT + 4", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screenshot region >> Pictures/Screenshots" })
 hl.bind("SUPER + SHIFT + 4", hl.dsp.global("quickshell:regionScreenshot"), { description = "Utilities: Screenshot region >> Pictures/Screenshots" })
+
+-- ===== Siri-style cyan screen rim =====
+-- keyd's overloaded Command key taps out F20; two taps within 420 ms (counted
+-- in SiriGlow.qml) light up the cyan glow around every screen edge.
+hl.bind("code:198", hl.dsp.exec_cmd("$HOME/Coding/Astra/bin/astra-tap"), { description = "Astra: wake by double-tap Command" })
+
+-- ===== Roamies (KenKaiii/Roamies) shortcuts =====
+hl.bind("CTRL + ALT + P", hl.dsp.exec_cmd("$HOME/Coding/Astra/bin/roamies --panel"), { description = "Roamies: Open panel" })
+hl.bind("CTRL + ALT + S", hl.dsp.exec_cmd("$HOME/Coding/Astra/bin/roamies --summon"), { description = "Roamies: Show/hide companion" })
+hl.bind("CTRL + ALT + A", hl.dsp.exec_cmd("$HOME/Coding/Astra/bin/roamies --ask"), { description = "Roamies: Ask" })
+hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("$HOME/Coding/Astra/bin/roamies --talk"), { description = "Roamies: Talk" })
+hl.bind("CTRL + ALT + L", hl.dsp.exec_cmd("$HOME/Coding/Astra/bin/roamies --list"), { description = "Roamies: Show list" })
